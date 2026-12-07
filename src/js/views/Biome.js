@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { randomTintedColor, randomWaterColor as buildWaterColor, toCanvasColor as formatCanvasColor, mix as mixValues } from '../utils/color'
+import { randInRange } from '../utils/rng'
 
 
 class Biome {
@@ -270,118 +272,29 @@ class Biome {
   }
 
   randomWaterColor() {
-    let newColor = this.baseColor.clone();
-
-    let hOffset = 0.0;
-    let range = 0.1;
-    let n = this.randRange(0,1);
-    if (n < 0.33) {
-      hOffset = 0.0 + this.randRange(-range, range);
-    } else if (n < 0.66) {
-      hOffset = this.colorAngle + this.randRange(-range, range);
-    } else {
-      hOffset = -this.colorAngle + this.randRange(-range, range);
-    }
-
-    // let sOffset = this.randRange(-this.satRange, this.satRange);
-    // let lOffset = this.randRange(-this.lightRange, this.lightRange);
-
-    let c = newColor.getHSL();
-    c.h += hOffset;
-    c.s = this.randRange(0.0, 0.6);
-    // console.log("sat = " + c.s);
-    c.l = this.randRange(0.1, 0.4);
-
-    newColor.setHSL(c.h, c.s, c.l);
-
-    // newColor.offsetHSL(hOffset, sOffset, lOffset);
-
-    return {r: Math.round(newColor.r*255),
-            g: Math.round(newColor.g*255),
-            b: Math.round(newColor.b*255)};
+    return buildWaterColor(window.rng, this.baseColor, {
+      colorAngle: this.colorAngle
+    });
   }
 
   randomColor() {
-
-    let newColor = this.baseColor.clone();
-
-    let hOffset = 0.0;
-    let range = 0.1;
-    let n = this.randRange(0,1);
-    if (n < 0.33) {
-      hOffset = 0.0 + this.randRange(-range, range);
-    } else if (n < 0.66) {
-      hOffset = this.colorAngle + this.randRange(-range, range);
-    } else {
-      hOffset = -this.colorAngle + this.randRange(-range, range);
-    }
-
-    let sOffset = this.randRange(-this.satRange, this.satRange);
-    let lOffset = this.randRange(-this.lightRange, this.lightRange);
-
-    let c = newColor.getHSL();
-    c.h += hOffset;
-    c.s += sOffset;
-    c.l += lOffset;
-    if (c.l < 0) {
-      c.l = Math.abs(c.l) * 0.3;
-    }
-    // if (c.l > 0.7) {
-    //   let diff = c.l - 0.7;
-    //   c.l = 0.7 - diff;
-    // }
-
-    // c.s = this.randRange(0.0, 0.7);
-    // c.l = this.randRange(0.0, 1.0);
-
-    newColor.setHSL(c.h, c.s, c.l);
-
-    // newColor.offsetHSL(hOffset, sOffset, lOffset);
-
-    return {r: Math.round(newColor.r*255),
-            g: Math.round(newColor.g*255),
-            b: Math.round(newColor.b*255)};
-
+    return randomTintedColor(window.rng, this.baseColor, {
+      colorAngle: this.colorAngle,
+      satRange: this.satRange,
+      lightRange: this.lightRange
+    });
   }
 
-  // randomColor() {
-  //
-  //   let newColor = this.baseColor.clone();
-  //
-  //   let hOffset = 0.0;
-  //   let range = 0.1;
-  //   let n = this.randRange(0,1);
-  //   if (n < 0.33) {
-  //     hOffset = 0.0 + this.randRange(-range, range);
-  //   } else if (n < 0.66) {
-  //     hOffset = this.colorAngle + this.randRange(-range, range);
-  //   } else {
-  //     hOffset = -this.colorAngle + this.randRange(-range, range);
-  //   }
-  //
-  //   newColor.offsetHSL(hOffset, 0, 0);
-  //   let c = newColor.getHSL();
-  //   newColor.setHSL(c.h, this.randRange(0.0, 0.8), this.randRange(0.0, 0.6));
-  //
-  //   return {r: Math.round(newColor.r*255),
-  //           g: Math.round(newColor.g*255),
-  //           b: Math.round(newColor.b*255)};
-  //
-  // }
-
   toCanvasColor(c) {
-    return "rgba("+Math.round(c.r*255)+", "+Math.round(c.g*255)+", "+Math.round(c.b*255)+", 1.0)";
+    return formatCanvasColor(c);
   }
 
   randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
-    return low + n;
+    return randInRange(window.rng, low, high);
   }
 
   mix(v1, v2, amount) {
-    let dist = v2 - v1;
-    return v1 + (dist * amount);
+    return mixValues(v1, v2, amount);
   }
 
 }
