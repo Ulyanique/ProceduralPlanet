@@ -3,5 +3,5 @@ node_modules/*
 .DS_Store
 dist
 wwww
-.idea/coverage
+coverage/
 smoke

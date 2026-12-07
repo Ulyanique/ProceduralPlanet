@@ -9,6 +9,7 @@ Guidance for AI agents working in this repository.
 | `npm install` | install dependencies |
 | `npm run dev` | dev server (webpack 2, hot reload) on http://localhost:8080 |
 | `npm test` | Jest unit tests (pure-logic layer, no DOM needed) |
+| GitHub Actions | Runs tests, production build, and bundled-Chromium smoke check on pushes and pull requests |
 | `npm run smoke` | headless-browser runtime check (see below) |
 | `npm run build` | production bundle → `dist/` |
 

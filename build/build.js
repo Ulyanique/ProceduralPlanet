@@ -21,7 +21,10 @@ spinner.start()
 var assetsPath = path.join(config.build.assetsRoot, config.build.assetsSubDirectory)
 rm('-rf', assetsPath)
 mkdir('-p', assetsPath)
-cp('-R', 'static/*', assetsPath)
+// The repository currently has no static/ directory; copy it only when present.
+if (require('fs').existsSync('static')) {
+    cp('-R', 'static/*', assetsPath)
+}
 
 webpack(webpackConfig, function (err, stats) {
     spinner.stop()
