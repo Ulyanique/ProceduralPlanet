@@ -44,9 +44,6 @@ body {
   #infoBoxHolderMobile {
     display: none;
   }
-  #newPlanetButtonHolder {
-    display: none;
-  }
 }
 
 #brandTag:hover
@@ -128,6 +125,15 @@ body {
   font-family: "Helvetica-Light", sans-serif;
   line-height: 18px;
   text-align: center;
+  cursor: pointer;
+  user-select: none;
+  transition-property: color, background-color;
+  transition-duration: 0.3s;
+}
+
+#newPlanetButton:hover {
+  color: black;
+  background-color: white;
 }
 
 #line {
