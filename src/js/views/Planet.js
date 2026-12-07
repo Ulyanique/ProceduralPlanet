@@ -17,6 +17,9 @@ import { createRng, randInRange } from 'js/utils/rng'
 import { getParameterByName, updateQueryString } from 'js/utils/url'
 import { generatePlanetName } from 'js/utils/planetName'
 import { normalScaleForResolution } from 'js/utils/normalScale'
+import { createCubeAtlas } from 'js/utils/cubeAtlas'
+
+const MAX_CUBE_ATLAS_FACE_SIZE = 1024
 
 
 class Planet {
@@ -199,7 +202,8 @@ class Planet {
     let actionButtons = [
       { id: 'newPlanetButton', label: 'New Planet', onClick: () => this.randomize() },
       { id: 'shareButton', label: 'Share', onClick: () => this.shareSeed() },
-      { id: 'exportButton', label: 'Save PNG', onClick: () => this.exportPNG() }
+      { id: 'exportButton', label: 'Save PNG', onClick: () => this.exportPNG() },
+      { id: 'cubeAtlasButton', label: 'Cube Atlas', onClick: () => this.exportCubeAtlas() }
     ];
 
     let actionBarHolder = document.createElement("div");
@@ -304,6 +308,43 @@ class Planet {
     let link = document.createElement("a");
     link.href = dataUrl;
     link.download = "planet-" + String(this.seedString).replace(/\s+/g, "-") + ".png";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  exportCubeAtlas() {
+    if (!window.renderer || !this.textureMap || !this.textureMap.textures.length) return;
+
+    const queue = window.renderQueue;
+    if (queue && (queue.actions.length > 0 || queue.callbacks.length > 0)) {
+      window.alert("Wait for planet generation to finish before exporting the cube atlas.");
+      return;
+    }
+
+    const faceSize = this.textureMap.textures[0].width;
+    if (faceSize > MAX_CUBE_ATLAS_FACE_SIZE) {
+      window.alert("Cube atlas export supports resolutions up to 1024 px per face. Lower the planet resolution and regenerate first.");
+      return;
+    }
+
+    const faces = this.textureMap.textures.map(target => {
+      const pixels = new Uint8Array(faceSize * faceSize * 4);
+      window.renderer.readRenderTargetPixels(target, 0, 0, faceSize, faceSize, pixels);
+      return pixels;
+    });
+    const atlas = createCubeAtlas(faces, faceSize);
+    const canvas = document.createElement("canvas");
+    canvas.width = atlas.width;
+    canvas.height = atlas.height;
+    const context = canvas.getContext("2d");
+    const image = context.createImageData(atlas.width, atlas.height);
+    image.data.set(atlas.data);
+    context.putImageData(image, 0, 0);
+
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = "planet-" + String(this.seedString).replace(/\s+/g, "-") + "-cube-atlas.png";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -34,8 +34,9 @@ node scripts/browser-smoke.js [url]    # or point it at any URL
 
 Ready-made example: [`scripts/browser-smoke.js`](scripts/browser-smoke.js) —
 loads the page, waits for the render-queue bake to finish, asserts that the
-canvas + WebGL context + action buttons + brand tag exist, collects JS
-errors, and writes a screenshot to `smoke/planet.png` (git-ignored).
+canvas + WebGL context + action buttons (New Planet / Share / Save PNG / Cube Atlas),
+terrain controls, and brand tag exist, exercises the cube-atlas PNG export,
+collects JS errors, and writes a screenshot to `smoke/planet.png` (git-ignored).
 Exit code 0 = pass, so it can gate CI.
 
 ### Recipe for your own checks

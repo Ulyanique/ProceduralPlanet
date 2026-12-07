@@ -10,8 +10,9 @@
  * What it checks:
  *   - page loads without uncaught JS errors or failed console.error
  *   - a WebGL canvas exists and has a live context
- *   - the action bar buttons (New Planet / Share / Save PNG) exist
+ *   - action bar buttons (New Planet / Share / Save PNG / Cube Atlas) exist
  *   - terrain controls (Domain Warp / Show Night Lights) are registered
+ *   - the cube atlas exporter reads the baked faces and produces a PNG
  *   - the brand tag shows the developer name
  *   - a screenshot is written to smoke/planet.png
  */
@@ -89,7 +90,24 @@ function sleep(ms) {
       .catch(() => errors.push('timeout: loading bar never disappeared'));
     await sleep(3000); // let a few animation frames run
 
-    const report = await page.evaluate(() => {
+    const cubeAtlasExport = await page.evaluate(() => {
+      const anchorClick = HTMLAnchorElement.prototype.click;
+      let capturedDownload = null;
+      HTMLAnchorElement.prototype.click = function() {
+        capturedDownload = {
+          filename: this.download,
+          mimeType: this.href.slice(0, 22)
+        };
+      };
+      try {
+        document.getElementById('cubeAtlasButton').click();
+      } finally {
+        HTMLAnchorElement.prototype.click = anchorClick;
+      }
+      return capturedDownload;
+    });
+
+    const report = await page.evaluate((cubeAtlasExport) => {
       const canvas = document.querySelector('canvas');
       let hasWebGL = false;
       if (canvas) {
@@ -108,12 +126,13 @@ function sleep(ms) {
         debugControls: Array.from(document.querySelectorAll('.dg .property-name')).map(
           (control) => control.textContent.trim()
         ),
+        cubeAtlasExport,
         brand: (document.getElementById('brandTag') || {}).textContent || null,
         planetName:
           (document.getElementById('planetName') || {}).textContent || null,
         loadingBarGone: !document.getElementById('loadingBarHolder')
       };
-    });
+    }, cubeAtlasExport);
 
     fs.mkdirSync(SHOT_DIR, { recursive: true });
     await page.screenshot({ path: SHOT_PATH });
@@ -137,8 +156,12 @@ function sleep(ms) {
       report.buttons.includes('New Planet') &&
       report.buttons.includes('Share') &&
       report.buttons.includes('Save PNG') &&
+      report.buttons.includes('Cube Atlas') &&
       report.debugControls.includes('Domain Warp') &&
       report.debugControls.includes('Show Night Lights') &&
+      report.cubeAtlasExport &&
+      report.cubeAtlasExport.mimeType === 'data:image/png;base64,' &&
+      report.cubeAtlasExport.filename.endsWith('-cube-atlas.png') &&
       errors.length === 0;
 
     console.log(pass ? 'SMOKE PASS' : 'SMOKE FAIL');
