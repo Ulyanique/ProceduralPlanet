@@ -29,11 +29,19 @@ void main() {
 
   float height = texture2D(heightMap, vec2(x, y)).r;
   float moisture = texture2D(moistureMap, vec2(x, y)).r;
-  vec4 color = texture2D(biomeMap, vec2(moisture, height));
 
-  // Add broad, climate-like polar ice without changing the seed's terrain.
   vec3 spherePoint = getSphericalCoord(index, x * resolution, (1.0 - y) * resolution, resolution);
   float latitude = abs(spherePoint.y);
+
+  // Approximate dry subtropical belts: global circulation lowers rainfall
+  // around 25-40 degrees latitude, while temperate and equatorial regions
+  // retain the moisture from the seeded moisture map.
+  float subtropicalDryness = smoothstep(0.24, 0.42, latitude)
+    * (1.0 - smoothstep(0.52, 0.72, latitude));
+  float climateMoisture = mix(moisture, moisture * 0.48, subtropicalDryness);
+  vec4 color = texture2D(biomeMap, vec2(climateMoisture, height));
+
+  // Add broad, climate-like polar ice without changing the seed's terrain.
   float polarCoverage = smoothstep(0.76, 0.96, latitude);
   float land = smoothstep(waterLevel - 0.01, waterLevel + 0.03, height);
   vec3 oceanIce = vec3(0.72, 0.84, 0.88);
