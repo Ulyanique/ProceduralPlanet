@@ -7,6 +7,7 @@ varying vec3 vLocalPosition;
 uniform sampler2D heightMap;
 uniform float waterLevel;
 uniform float seed;
+uniform float civilization;
 uniform vec3 sunDirection;
 
 void main() {
@@ -21,7 +22,8 @@ void main() {
 
   float daylight = smoothstep(-0.12, 0.08, dot(normalize(vWorldNormal), normalize(sunDirection)));
   float night = 1.0 - daylight;
-  float brightness = land * settlements * night;
+  // Civilizations are a seed-derived planetary trait, not a universal layer.
+  float brightness = land * settlements * night * civilization;
 
   if (brightness < 0.025) discard;
 

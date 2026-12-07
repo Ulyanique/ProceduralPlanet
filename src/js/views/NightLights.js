@@ -13,6 +13,7 @@ class NightLights {
           heightMap: { type: 't', value: new THREE.Texture() },
           waterLevel: { type: 'f', value: 0.25 },
           seed: { type: 'f', value: 0 },
+          civilization: { type: 'f', value: 0 },
           sunDirection: {
             type: 'v3',
             value: new THREE.Vector3(-1, 1, 1).normalize()
@@ -42,6 +43,7 @@ class NightLights {
       uniforms.heightMap.value = props.heightMaps[i];
       uniforms.waterLevel.value = props.waterLevel;
       uniforms.seed.value = props.seed;
+      uniforms.civilization.value = props.civilization;
     }
   }
 

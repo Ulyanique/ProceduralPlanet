@@ -19,6 +19,7 @@ import { generatePlanetName } from 'js/utils/planetName'
 import { DEFAULT_DOMAIN_WARP, domainWarpFromParam, updatePlanetUrl } from 'js/utils/planetUrl'
 import { normalScaleForResolution } from 'js/utils/normalScale'
 import { createCubeAtlas } from 'js/utils/cubeAtlas'
+import { civilizationLevel } from 'js/utils/civilization'
 
 const MAX_CUBE_ATLAS_FACE_SIZE = 1024
 
@@ -448,7 +449,8 @@ class Planet {
     this.nightLights.render({
       heightMaps: this.heightMaps,
       waterLevel: this.waterLevel,
-      seed: this.seed
+      seed: this.seed,
+      civilization: civilizationLevel(this.seedString)
     });
 
     this.textureMap.render({
