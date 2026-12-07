@@ -5,7 +5,12 @@ export default class Sun {
 
   constructor() {
     this.view = new THREE.Object3D();
+    this.spectrumColor = new THREE.Color(0xffffff);
     this.setup();
+  }
+
+  setSpectrumColor(hex) {
+    this.spectrumColor.setHex(hex);
   }
 
   setup() {
@@ -21,15 +26,10 @@ export default class Sun {
 
   createLenseFlare() {
 
-    let h = this.randRange(0,1);
-    let s = 1.0;
-    let l = 1.0;
-    var sunColor = new THREE.Color().setHSL(h, s, l);
-    var sunColor2 = new THREE.Color().setHSL(this.randRange(0,1), s, 0.5);
-    let sunSize = this.randRange(1000, 2000);
-    sunSize = 1500;
-    this.lensFlare = new THREE.LensFlare( this.sunTexture.texture, sunSize, 0.0, THREE.AdditiveBlending, sunColor );
-    this.lensFlare.add(this.sunTexture.texture, sunSize*2, 0.1, THREE.AdditiveBlending, sunColor, 0.2);
+    const sunSize = 1500;
+    const sunColor = this.spectrumColor;
+    this.lensFlare = new THREE.LensFlare(this.sunTexture.texture, sunSize, 0.0, THREE.AdditiveBlending, sunColor);
+    this.lensFlare.add(this.sunTexture.texture, sunSize * 2, 0.1, THREE.AdditiveBlending, sunColor, 0.2);
 
 
     let numFlares = 15;
@@ -68,16 +68,12 @@ export default class Sun {
   }
 
   randomColor() {
-    let h = this.randRange(0, 1);
-    let s = this.randRange(0, 0.9);
-    let l = 0.5;
-    let color = new THREE.Color().setHSL(h, s, l);
-    return color;
+    return this.spectrumColor.clone().lerp(new THREE.Color(0xffffff), 0.35);
   }
 
   randRange(low, high) {
     let range = high - low;
-    let n = Math.random() * range;
+    let n = window.rng() * range;
     return low + n;
   }
 

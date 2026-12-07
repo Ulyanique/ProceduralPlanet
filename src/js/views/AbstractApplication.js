@@ -54,6 +54,16 @@ class AbstractApplication {
           this.directionalLight.color.g = this.sunColor.g / 255;
           this.directionalLight.color.b = this.sunColor.b / 255;
         });
+        window.setStellarSpectrumColor = (hex) => {
+          const color = new THREE.Color(hex);
+          this.directionalLight.color.copy(color);
+          this.sunColor = {
+            r: Math.round(color.r * 255),
+            g: Math.round(color.g * 255),
+            b: Math.round(color.b * 255)
+          };
+          this.dirLightControl.updateDisplay();
+        };
 
         lightFolder.add(this.directionalLight, "intensity", 0.0, 3.0);
         // this.dirLightControl.onChange(value => {});

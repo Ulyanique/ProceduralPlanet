@@ -5,6 +5,25 @@ describe('createPlanetaryProfile', () => {
     expect(createPlanetaryProfile('Ikmiboda Di Dosc')).toEqual(createPlanetaryProfile('Ikmiboda Di Dosc'))
   })
 
+  test('uses a consistent main-sequence star and Kepler orbital period', () => {
+    const profile = createPlanetaryProfile('stellar-orbit-check')
+    const star = profile.star
+    const expectedLuminosity = star.massSolar < 0.43
+      ? 0.23 * Math.pow(star.massSolar, 2.3)
+      : Math.pow(star.massSolar, star.massSolar <= 1 ? 4 : 3.5)
+    expect(star.luminositySolar).toBeCloseTo(expectedLuminosity, 12)
+    expect(star.effectiveTemperatureK).toBeCloseTo(
+      5772 * Math.pow(star.luminositySolar / Math.pow(star.radiusSolar, 2), 0.25),
+      10
+    )
+    expect(star.ageGyr).toBeGreaterThan(0)
+    expect(star.ageGyr).toBeLessThan(star.mainSequenceLifetimeGyr)
+    expect(Math.pow(profile.orbitalPeriodYears, 2)).toBeCloseTo(
+      Math.pow(profile.orbitalDistanceAU, 3) / star.massSolar,
+      10
+    )
+  })
+
   test('derives mass and gravity consistently from radius and bulk density', () => {
     const profile = createPlanetaryProfile('physics-check')
     const densityEarth = profile.massEarth / Math.pow(profile.radiusEarth, 3)
@@ -25,6 +44,7 @@ describe('createPlanetaryProfile', () => {
     const expected = 278.5
       * Math.pow(profile.stellarLuminositySolar, 0.25)
       / Math.sqrt(profile.orbitalDistanceAU)
+      * Math.pow(1 - profile.orbitalEccentricity * profile.orbitalEccentricity, -0.125)
       * Math.pow(1 - profile.bondAlbedo, 0.25)
     expect(profile.equilibriumTemperatureK).toBeCloseTo(expected, 10)
     expect(profile.temperatureK).toBeGreaterThan(0)
