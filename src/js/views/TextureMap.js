@@ -20,6 +20,9 @@ class TextureMap extends Map {
           index: {type: "i", value: i},
           resolution: {type: "f", value: 0},
           waterLevel: {type: "f", value: 0},
+          planetType: {type: "i", value: 0},
+          temperatureK: {type: "f", value: 288},
+          seed: {type: "f", value: 0},
           biomeMap: {type: "t", value: new THREE.Texture()},
           heightMap: {type: "t", value: new THREE.Texture()},
           moistureMap: {type: "t", value: new THREE.Texture()}
@@ -44,6 +47,9 @@ class TextureMap extends Map {
 
       this.mats[i].uniforms.resolution.value = props.resolution;
       this.mats[i].uniforms.waterLevel.value = props.waterLevel;
+      this.mats[i].uniforms.planetType.value = props.planetType;
+      this.mats[i].uniforms.temperatureK.value = props.temperatureK;
+      this.mats[i].uniforms.seed.value = props.seed;
       this.mats[i].uniforms.heightMap.value = props.heightMaps[i];
       this.mats[i].uniforms.moistureMap.value = props.moistureMaps[i];
       this.mats[i].uniforms.biomeMap.value = props.biomeMap;

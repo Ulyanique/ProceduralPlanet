@@ -6,7 +6,17 @@
  * Most worlds have no detectable settlements; a smaller share get sparse,
  * moderate, or bright night-side city networks.
  */
-export function civilizationLevel(seed) {
+export function civilizationLevel(seed, profile = null) {
+  if (profile) {
+    const potentiallyHabitableClass = ['terrestrial', 'ocean', 'desert'].includes(profile.id);
+    const temperate = profile.temperatureK >= 240 && profile.temperatureK <= 340;
+    const pressureSupportsSurfaceWater = profile.atmosphericPressureBar >= 0.1
+      && profile.atmosphericPressureBar <= 10;
+    if (!profile.solidSurface || !potentiallyHabitableClass || !temperate || !pressureSupportsSurfaceWater) {
+      return 0;
+    }
+  }
+
   const text = String(seed == null ? '' : seed);
   let hash = 2166136261;
 

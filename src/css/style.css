@@ -75,6 +75,21 @@ body {
   line-height: 28px;
 }
 
+#planetSummary,
+#planetSummaryMobile {
+  margin-top: 6px;
+  color: rgba(235, 242, 250, 0.86);
+  font-size: 10px;
+  line-height: 14px;
+}
+
+#planetSummary > div:first-child,
+#planetSummaryMobile > div:first-child {
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+}
+
 #instructions {
   font-size: 10px;
 }

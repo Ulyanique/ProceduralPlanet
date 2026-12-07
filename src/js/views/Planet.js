@@ -20,6 +20,7 @@ import { DEFAULT_DOMAIN_WARP, domainWarpFromParam, updatePlanetUrl } from 'js/ut
 import { normalScaleForResolution } from 'js/utils/normalScale'
 import { createCubeAtlas } from 'js/utils/cubeAtlas'
 import { civilizationLevel } from 'js/utils/civilization'
+import { createPlanetaryProfile } from 'js/utils/planetaryPhysics'
 
 const MAX_CUBE_ATLAS_FACE_SIZE = 1024
 
@@ -110,7 +111,7 @@ class Planet {
 
     ////////////////// environment gui
     let enviromentFolder = gui.addFolder('Environment');
-    enviromentFolder.add(this.atmosphere, "atmosphere", 0.0, 1.0).step(0.01);
+    this.atmosphereControl = enviromentFolder.add(this.atmosphere, "atmosphere", 0.0, 1.0).step(0.01);
     enviromentFolder.add(this.nebula, "nebula", 0.0, 1.0).step(0.01).onChange(value => {
       this.nebula.updateMaterial();
     });
@@ -185,7 +186,7 @@ class Planet {
 
     let infoBox = document.createElement("div");
     infoBox.setAttribute("id", "infoBox");
-    infoBox.innerHTML = "Planet<br><div id='planetName'></div><br><div id='instructions'>H - Show/Hide UI<br>SPACEBAR - New Planet</div>";
+    infoBox.innerHTML = "Planet<br><div id='planetName'></div><div id='planetSummary'></div><br><div id='instructions'>H - Show/Hide UI<br>SPACEBAR - New Planet</div>";
     infoBoxHolder.appendChild(infoBox);
 
     let line = document.createElement("div");
@@ -196,7 +197,7 @@ class Planet {
     // mobile info box
     let mobileInfoBox = document.createElement("div");
     mobileInfoBox.setAttribute("id", "infoBoxHolderMobile");
-    mobileInfoBox.innerHTML = "<div id='infoBoxMobile'>Planet<br><div id='planetNameMobile'></div></div>";
+    mobileInfoBox.innerHTML = "<div id='infoBoxMobile'>Planet<br><div id='planetNameMobile'></div><div id='planetSummaryMobile'></div></div>";
     document.body.appendChild(mobileInfoBox);
 
     this.updatePlanetName();
@@ -233,6 +234,27 @@ class Planet {
     if (planetNameMobile != null) {
       planetNameMobile.innerHTML = this.seedString;
     }
+
+    this.updatePlanetSummary();
+  }
+
+  updatePlanetSummary() {
+    if (!this.planetProfile) return;
+    const profile = this.planetProfile;
+    const summary = [
+      `<strong>${profile.label}</strong>`,
+      `Radius ${profile.radiusEarth.toFixed(2)} R⊕ · Mass ${profile.massEarth.toFixed(2)} M⊕ · g ${profile.gravityG.toFixed(2)} g⊕`,
+      `Orbit ${profile.orbitalDistanceAU.toFixed(2)} AU · Star ${profile.stellarLuminositySolar.toFixed(2)} L☉ · Albedo ${profile.bondAlbedo.toFixed(2)}`,
+      `Atmosphere ${profile.atmosphericPressureBar.toFixed(2)} bar (${profile.atmosphereReference}) · H ${profile.scaleHeightKm.toFixed(1)} km`,
+      profile.atmosphere.map(gas => `${gas.name} ${gas.percent}%`).join(' · '),
+      `T eq ${Math.round(profile.equilibriumTemperatureK)} K · ${profile.temperatureLocation} ${Math.round(profile.temperatureK)} K`,
+      `Gray-atmosphere τ ${profile.greenhouseOpticalDepth.toFixed(2)} · Internal heat ${Math.round(profile.internalHeatK)} K`
+    ].map(line => `<div>${line}</div>`).join('');
+
+    const desktopSummary = document.getElementById('planetSummary');
+    const mobileSummary = document.getElementById('planetSummaryMobile');
+    if (desktopSummary) desktopSummary.innerHTML = summary;
+    if (mobileSummary) mobileSummary.innerHTML = summary;
   }
 
   initSeed() {
@@ -397,10 +419,16 @@ class Planet {
   renderScene() {
 
     this.initSeed();
+    this.planetProfile = createPlanetaryProfile(this.seedString);
     this.updatePlanetName();
 
     this.seed = this.randRange(0, 1) * 1000.0;
-    this.waterLevel = this.randRange(0.1, 0.5);
+    const oceanRoll = this.randRange(0, 1);
+    const oceanRange = this.planetProfile.oceanCoverageRange;
+    const surfaceTooHotForLiquidWater = this.planetProfile.temperatureK >= 373.15;
+    this.waterLevel = !this.planetProfile.solidSurface || surfaceTooHotForLiquidWater
+      ? 0
+      : oceanRange[0] + oceanRoll * (oceanRange[1] - oceanRange[0]);
     this.clouds.resolution = this.resolution;
 
     const scale = normalScaleForResolution(this.resolution);
@@ -411,7 +439,11 @@ class Planet {
     this.stars.resolution = this.resolution;
     this.nebula.resolution = this.resolution;
     this.atmosphere.randomizeColor();
+    this.atmosphere.applyProfile(this.planetProfile);
+    if (this.atmosphereControl) this.atmosphereControl.updateDisplay();
     this.clouds.randomizeColor();
+    this.clouds.clouds = this.planetProfile.solidSurface ? 1.0 : 0.0;
+    this.clouds.cloudControl.updateDisplay();
 
     window.renderQueue.start();
 
@@ -450,12 +482,15 @@ class Planet {
       heightMaps: this.heightMaps,
       waterLevel: this.waterLevel,
       seed: this.seed,
-      civilization: civilizationLevel(this.seedString)
+      civilization: civilizationLevel(this.seedString, this.planetProfile)
     });
 
     this.textureMap.render({
       resolution: this.resolution,
       waterLevel: this.waterLevel,
+      planetType: this.planetProfile.renderType,
+      temperatureK: this.planetProfile.temperatureK,
+      seed: this.seed,
       heightMaps: this.heightMaps,
       moistureMaps: this.moistureMaps,
       biomeMap: this.biome.texture
@@ -502,9 +537,13 @@ class Planet {
 
       if (this.displayMap == "textureMap") {
         material.map = this.textureMaps[i];
-        material.normalMap = this.normalMaps[i];
+        material.normalMap = this.planetProfile && this.planetProfile.solidSurface
+          ? this.normalMaps[i]
+          : null;
         material.normalScale = new THREE.Vector2(this.normalScale, this.normalScale);
-        material.roughnessMap = this.roughnessMaps[i];
+        material.roughnessMap = this.planetProfile && this.planetProfile.solidSurface
+          ? this.roughnessMaps[i]
+          : null;
         // material.metalnessMap = this.roughnessMaps[i];
       }
       else if (this.displayMap == "heightMap") {

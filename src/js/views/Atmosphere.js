@@ -32,6 +32,22 @@ class Atmosphere {
     this.mat.uniforms.color.value = this.color;
   }
 
+  applyProfile(profile) {
+    const radiusKm = profile.radiusEarth * 6371.0;
+    const visibleAtmosphereThickness = Math.max(
+      0.002,
+      Math.min(0.06, 6 * profile.scaleHeightKm / radiusKm)
+    );
+    this.size = 1000 * (1 + visibleAtmosphereThickness);
+    this.sphere.scale.setScalar(this.size);
+
+    // Optical thickness rises sublinearly with pressure to avoid an
+    // overexposed shell while retaining a visible low-pressure atmosphere.
+    this.atmosphere = Math.min(0.9, Math.max(0.03, 0.3 * Math.sqrt(profile.atmosphericPressureBar)));
+    this.color.setHex(profile.atmosphereColor);
+    this.update();
+  }
+
   randomizeColor() {
     // Keep atmosphere palettes coherent: mostly blue/cyan, occasionally warm
     // amber haze. Three seeded draws preserve downstream RNG ordering.

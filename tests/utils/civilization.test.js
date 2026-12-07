@@ -6,6 +6,24 @@ describe('civilizationLevel', () => {
     expect(civilizationLevel('Ikmiboda Di Dosc')).toBe(0)
   })
 
+  test('never assigns city lights to worlds without potentially habitable surface conditions', () => {
+    const gasGiant = {
+      id: 'gas-giant', solidSurface: false, temperatureK: 150, atmosphericPressureBar: 3
+    }
+    const hotDesert = {
+      id: 'desert', solidSurface: true, temperatureK: 390, atmosphericPressureBar: 1
+    }
+    expect(civilizationLevel('eligible-seed', gasGiant)).toBe(0)
+    expect(civilizationLevel('eligible-seed', hotDesert)).toBe(0)
+  })
+
+  test('allows a seeded settlement level only when basic surface-habitability checks pass', () => {
+    const temperateWorld = {
+      id: 'terrestrial', solidSurface: true, temperatureK: 288, atmosphericPressureBar: 1
+    }
+    expect(civilizationLevel('habitable-7', temperateWorld)).toBe(0.85)
+  })
+
   test('maps seeds to a small set of plausible settlement levels', () => {
     const levels = new Set()
     for (let i = 0; i < 500; i++) levels.add(civilizationLevel(`world-${i}`))

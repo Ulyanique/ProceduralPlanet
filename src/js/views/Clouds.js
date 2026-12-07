@@ -27,8 +27,8 @@ class Clouds {
     this.setup();
 
 
-    let cloudControl = window.gui.add(this, "clouds", 0.0, 1.0);
-    cloudControl.onChange(value => { this.updateMaterial(); });
+    this.cloudControl = window.gui.add(this, "clouds", 0.0, 1.0);
+    this.cloudControl.onChange(value => { this.updateMaterial(); });
 
     let colorControl = window.gui.addColor(this, "cloudColor");
     colorControl.onChange(value => {
