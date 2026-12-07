@@ -4,7 +4,8 @@
     "build": "node build/build.js",
     "test": "jest",
     "test:watch": "jest --watch",
-    "smoke": "node scripts/browser-smoke.js"
+    "smoke": "node scripts/browser-smoke.js",
+    "test:visual": "node scripts/browser-visual-matrix.js"
   },
   "license": "WTFPL",
   "devDependencies": {

@@ -10,27 +10,35 @@ Guidance for AI agents working in this repository.
 | `npm run dev` | dev server (webpack 2, hot reload) on http://localhost:8080 |
 | `npm test` | Jest unit tests (pure-logic layer, no DOM needed) |
 | GitHub Actions | Runs tests, production build, and bundled-Chromium smoke check on pushes and pull requests |
-| `npm run smoke` | headless-browser runtime check (see below) |
+| `npm run smoke` | headless-browser runtime check on `http://localhost:8080/` by default (see below) |
+| `npm run test:visual` | renders all seven planet archetypes plus a mobile viewport; screenshots go to `smoke/visual-matrix/` |
 | `npm run build` | production bundle → `dist/` |
 
 ## Browser checks: `@sparticuz/chromium`
 
-There is **no system browser** in this environment (no `chromium`/`chrome`
-binaries, and package managers cannot fetch one), but the npm package
-[`@sparticuz/chromium`](https://www.npmjs.com/package/@sparticuz/chromium)
-ships a **complete headless Chromium with all bundled shared libraries**
-(it is built for AWS Lambda). Together with `puppeteer-core` (already in
-`devDependencies`) this means you CAN launch a real browser and run runtime
-checks from npm alone: console/page errors, DOM assertions, WebGL
-availability, screenshots.
+No system `chromium`/`chrome` binary is required. The project already declares
+[`@sparticuz/chromium`](https://www.npmjs.com/package/@sparticuz/chromium) in
+`devDependencies`; it ships a **complete portable headless Chromium together
+with its shared libraries** (built for AWS Lambda). `puppeteer-core` is also
+included, so after installing the npm dependencies you can launch a real
+browser without installing OS packages or a separate Chrome build. The checks
+cover console/page errors, DOM assertions, WebGL availability, and screenshots.
 
 **Verified working in this environment** — WebGL runs through the bundled
-SwiftShader, no system packages required:
+SwiftShader, no system packages required. Start the app with `npm run dev`,
+then run either browser check (or pass a different base URL):
 
 ```bash
-npm run smoke                          # checks the dev server on :8080
-node scripts/browser-smoke.js [url]    # or point it at any URL
+npm run smoke                                      # default: http://localhost:8080/
+npm run smoke -- http://127.0.0.1:8080/           # explicit smoke-check URL
+npm run test:visual                                # seven archetypes + 390x844 mobile
+npm run test:visual -- http://127.0.0.1:8080/      # explicit visual-matrix URL
 ```
+
+The visual matrix uses deterministic seeds mapped to each planetary archetype,
+asserts the rendered profile labels and live WebGL canvas, checks the mobile
+summary, and saves eight screenshots under the git-ignored
+`smoke/visual-matrix/` directory.
 
 Ready-made example: [`scripts/browser-smoke.js`](scripts/browser-smoke.js) —
 loads the page, waits for the render-queue bake to finish, asserts that the
