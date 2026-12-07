@@ -2,7 +2,7 @@ import noise from 'glsl-noise/classic/3d'
 
 varying vec2 vUv;
 varying vec3 vWorldNormal;
-varying vec3 vWorldPosition;
+varying vec3 vLocalPosition;
 
 uniform sampler2D heightMap;
 uniform float waterLevel;
@@ -13,7 +13,7 @@ void main() {
   float height = texture2D(heightMap, vUv).r;
   float land = smoothstep(waterLevel + 0.015, waterLevel + 0.06, height);
 
-  vec3 surfacePoint = vWorldPosition * 0.01;
+  vec3 surfacePoint = vLocalPosition * 0.01;
   float cityClusters = noise(surfacePoint + vec3(seed * 0.017));
   float cityDetail = noise(surfacePoint * 5.0 + vec3(seed * 0.031 + 19.7));
   float settlements = smoothstep(0.05, 0.38, cityClusters)
