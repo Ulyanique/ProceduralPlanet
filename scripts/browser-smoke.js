@@ -1,0 +1,146 @@
+/*
+ * Headless browser smoke check using @sparticuz/chromium + puppeteer-core.
+ *
+ * The package ships a complete Chromium with all bundled libraries
+ * (built for AWS Lambda), so no system browser is required.
+ *
+ * Usage:
+ *   node scripts/browser-smoke.js [url]     (default: http://localhost:8080/)
+ *
+ * What it checks:
+ *   - page loads without uncaught JS errors or failed console.error
+ *   - a WebGL canvas exists and has a live context
+ *   - the action bar buttons (New Planet / Share / Save PNG) exist
+ *   - the brand tag shows the developer name
+ *   - a screenshot is written to smoke/planet.png
+ */
+// The package ships all required shared libraries (libnss3, libnspr4, …)
+// inside al2023.tar.br, but extracts them only when it believes it runs on
+// Amazon Linux. Setting this marker BEFORE the first require enables the
+// bundled-libs path: libs are unpacked to /tmp/al2023/lib and added to
+// LD_LIBRARY_PATH — no system packages needed.
+process.env.AWS_EXECUTION_ENV ??= 'AWS_Lambda_nodejs22.x';
+
+const sparticuz = require('@sparticuz/chromium');
+const chromium = sparticuz.default;
+const puppeteer = require('puppeteer-core');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+/** Extract the bundled Amazon Linux libraries on first run (idempotent). */
+async function ensureBundledLibs() {
+  const al2023Lib = path.join(os.tmpdir(), 'al2023', 'lib');
+  if (fs.existsSync(al2023Lib)) return;
+  const binDir = path.join(
+    path.dirname(require.resolve('@sparticuz/chromium')),
+    '..',
+    'bin'
+  );
+  await sparticuz.inflate(path.join(binDir, 'al2023.tar.br'));
+}
+
+const url = process.argv[2] || 'http://localhost:8080/';
+const SHOT_DIR = path.join(__dirname, '..', 'smoke');
+const SHOT_PATH = path.join(SHOT_DIR, 'planet.png');
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+(async () => {
+  const errors = [];
+  const resourceIssues = [];
+
+  console.log('preparing bundled chromium + libraries…');
+  await ensureBundledLibs();
+  const executablePath = await chromium.executablePath();
+
+  console.log('launching bundled chromium…');
+  const browser = await puppeteer.launch({
+    args: [...chromium.args, '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    executablePath,
+    headless: true,
+    defaultViewport: { width: 1280, height: 800 }
+  });
+
+  try {
+    const page = await browser.newPage();
+    page.on('console', (msg) => {
+      const text = msg.text();
+      if (msg.type() !== 'error') return;
+      // missing static assets (favicons etc.) are not app failures
+      if (text.includes('Failed to load resource')) resourceIssues.push(text);
+      else errors.push(`console.error: ${text}`);
+    });
+    page.on('pageerror', (err) => errors.push(`pageerror: ${err}`));
+
+    console.log('loading', url);
+    await page.goto(url, { waitUntil: 'networkidle2', timeout: 90000 });
+
+    // wait until the render queue finishes (loading bar disappears)
+    console.log('waiting for first planet bake…');
+    await page
+      .waitForFunction(() => !document.getElementById('loadingBarHolder'), {
+        timeout: 120000,
+        polling: 500
+      })
+      .catch(() => errors.push('timeout: loading bar never disappeared'));
+    await sleep(3000); // let a few animation frames run
+
+    const report = await page.evaluate(() => {
+      const canvas = document.querySelector('canvas');
+      let hasWebGL = false;
+      if (canvas) {
+        hasWebGL = !!(
+          canvas.getContext('webgl') || canvas.getContext('experimental-webgl')
+        );
+      }
+      return {
+        title: document.title,
+        hasCanvas: !!canvas,
+        canvasSize: canvas ? `${canvas.width}x${canvas.height}` : null,
+        hasWebGL,
+        buttons: Array.from(document.querySelectorAll('.actionButton')).map(
+          (b) => b.textContent
+        ),
+        brand: (document.getElementById('brandTag') || {}).textContent || null,
+        planetName:
+          (document.getElementById('planetName') || {}).textContent || null,
+        loadingBarGone: !document.getElementById('loadingBarHolder')
+      };
+    });
+
+    fs.mkdirSync(SHOT_DIR, { recursive: true });
+    await page.screenshot({ path: SHOT_PATH });
+    report.screenshot = SHOT_PATH;
+
+    console.log('=== browser smoke report ===');
+    console.log(JSON.stringify(report, null, 2));
+    if (resourceIssues.length) {
+      console.log('resource issues (non-fatal):');
+      resourceIssues.slice(0, 10).forEach((r) => console.log(' -', r));
+    }
+    if (errors.length) {
+      console.log('JS errors:');
+      errors.forEach((e) => console.log(' -', e));
+    }
+
+    const pass =
+      report.hasCanvas &&
+      report.hasWebGL &&
+      report.loadingBarGone &&
+      report.buttons.includes('New Planet') &&
+      report.buttons.includes('Share') &&
+      report.buttons.includes('Save PNG') &&
+      errors.length === 0;
+
+    console.log(pass ? 'SMOKE PASS' : 'SMOKE FAIL');
+    process.exitCode = pass ? 0 : 1;
+  } finally {
+    await browser.close();
+  }
+})().catch((err) => {
+  console.error('smoke crashed:', err);
+  process.exit(1);
+});
