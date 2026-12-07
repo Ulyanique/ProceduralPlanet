@@ -18,13 +18,13 @@ const STAR_CLASSES = [
 
 // The array index is passed to textureMap.frag as the render archetype code.
 const ARCHETYPES = [
-  { id: 'terrestrial', label: 'Terrestrial', weight: 0.25, radius: [0.65, 1.7], density: [0.75, 1.25], orbitRatio: [0.55, 2.2], albedo: [0.12, 0.42], pressure: [0.2, 3.5], ocean: [0.1, 0.5], internalHeat: [2, 8], solid: true, atmosphere: [['N₂', 78], ['O₂', 20], ['Ar', 1], ['CO₂', 1]], color: 0x86caff },
-  { id: 'ocean', label: 'Ocean world', weight: 0.15, radius: [0.8, 2.0], density: [0.65, 1.05], orbitRatio: [0.45, 1.8], albedo: [0.2, 0.52], pressure: [0.3, 12], ocean: [0.48, 0.76], internalHeat: [3, 12], solid: true, atmosphere: [['N₂', 72], ['CO₂', 12], ['H₂O', 13], ['Ar', 3]], color: 0x55d5d2 },
-  { id: 'desert', label: 'Desert world', weight: 0.14, radius: [0.5, 1.5], density: [0.8, 1.3], orbitRatio: [0.45, 2.8], albedo: [0.12, 0.36], pressure: [0.05, 8], ocean: [0.03, 0.2], internalHeat: [2, 8], solid: true, atmosphere: [['CO₂', 84], ['N₂', 13], ['Ar', 3]], color: 0xffc078 },
-  { id: 'ice', label: 'Ice world', weight: 0.14, radius: [0.3, 1.3], density: [0.35, 0.85], orbitRatio: [1.2, 8], albedo: [0.45, 0.8], pressure: [0.01, 2.5], ocean: [0.12, 0.5], internalHeat: [1, 10], solid: true, atmosphere: [['N₂', 70], ['CO₂', 19], ['CH₄', 8], ['Ar', 3]], color: 0xbfe8ff },
-  { id: 'volcanic', label: 'Volcanic world', weight: 0.1, radius: [0.6, 1.5], density: [0.9, 1.4], orbitRatio: [0.25, 1.3], albedo: [0.05, 0.28], pressure: [0.3, 60], ocean: [0.02, 0.2], internalHeat: [12, 45], solid: true, atmosphere: [['CO₂', 70], ['SO₂', 18], ['N₂', 10], ['Other', 2]], color: 0xff7043 },
-  { id: 'gas-giant', label: 'Gas giant', weight: 0.14, radius: [7, 14], density: [0.06, 0.22], orbitRatio: [1.5, 8], albedo: [0.25, 0.62], pressure: [0.1, 10], ocean: [0, 0], internalHeat: [80, 220], solid: false, atmosphere: [['H₂', 86], ['He', 13], ['CH₄', 1]], color: 0xe6ae73 },
-  { id: 'ice-giant', label: 'Ice giant', weight: 0.08, radius: [2.5, 5.5], density: [0.18, 0.45], orbitRatio: [5, 30], albedo: [0.25, 0.62], pressure: [0.1, 10], ocean: [0, 0], internalHeat: [20, 80], solid: false, atmosphere: [['H₂', 79], ['He', 18], ['CH₄', 3]], color: 0x76bbff }
+  { id: 'terrestrial', label: 'Terrestrial', weight: 0.25, radius: [0.65, 1.7], density: [0.75, 1.25], orbitRatio: [0.55, 2.2], albedo: [0.12, 0.42], pressure: [0.2, 3.5], ocean: [0.1, 0.5], internalHeat: [2, 8], solid: true, atmosphereRanges: [['N₂', 65, 85], ['O₂', 0, 21], ['Ar', 0.1, 3], ['CO₂', 0.03, 5], ['H₂O', 0.01, 5], ['CH₄', 0.0001, 0.1], ['O₃', 0.000001, 0.01], ['N₂O', 0.00001, 0.001], ['CO', 0.001, 0.1]], color: 0x86caff },
+  { id: 'ocean', label: 'Ocean world', weight: 0.15, radius: [0.8, 2.0], density: [0.65, 1.05], orbitRatio: [0.45, 1.8], albedo: [0.2, 0.52], pressure: [0.3, 12], ocean: [0.48, 0.76], internalHeat: [3, 12], solid: true, atmosphereRanges: [['N₂', 50, 80], ['O₂', 0, 15], ['CO₂', 0.1, 20], ['H₂O', 3, 35], ['Ar', 0.1, 4], ['CH₄', 0.001, 2], ['O₃', 0.000001, 0.01], ['N₂O', 0.00001, 0.001]], color: 0x55d5d2 },
+  { id: 'desert', label: 'Desert world', weight: 0.14, radius: [0.5, 1.5], density: [0.8, 1.3], orbitRatio: [0.45, 2.8], albedo: [0.12, 0.36], pressure: [0.05, 8], ocean: [0.03, 0.2], internalHeat: [2, 8], solid: true, atmosphereRanges: [['CO₂', 50, 95], ['N₂', 2, 45], ['Ar', 0.1, 5], ['H₂O', 0.001, 5], ['SO₂', 0.001, 1], ['CH₄', 0.0001, 0.2]], color: 0xffc078 },
+  { id: 'ice', label: 'Ice world', weight: 0.14, radius: [0.3, 1.3], density: [0.35, 0.85], orbitRatio: [1.2, 8], albedo: [0.45, 0.8], pressure: [0.01, 2.5], ocean: [0.12, 0.5], internalHeat: [1, 10], solid: true, atmosphereRanges: [['N₂', 20, 80], ['CO₂', 1, 35], ['CH₄', 0.01, 15], ['H₂O', 1, 30], ['NH₃', 0.01, 5], ['Ar', 0.1, 5]], color: 0xbfe8ff },
+  { id: 'volcanic', label: 'Volcanic world', weight: 0.1, radius: [0.6, 1.5], density: [0.9, 1.4], orbitRatio: [0.25, 1.3], albedo: [0.05, 0.28], pressure: [0.3, 60], ocean: [0.02, 0.2], internalHeat: [12, 45], solid: true, atmosphereRanges: [['CO₂', 30, 90], ['N₂', 1, 25], ['SO₂', 1, 35], ['H₂O', 0.1, 25], ['CO', 0.1, 10], ['H₂S', 0.01, 5], ['Ar', 0.1, 5]], color: 0xff7043 },
+  { id: 'gas-giant', label: 'Gas giant', weight: 0.14, radius: [7, 14], density: [0.06, 0.22], orbitRatio: [1.5, 8], albedo: [0.25, 0.62], pressure: [0.1, 10], ocean: [0, 0], internalHeat: [80, 220], solid: false, atmosphereRanges: [['H₂', 65, 90], ['He', 8, 30], ['CH₄', 0.01, 3], ['NH₃', 0.001, 1], ['H₂O', 0.001, 1], ['N₂', 0.001, 0.5], ['H₂S', 0.001, 0.1], ['PH₃', 0.001, 0.1]], color: 0xe6ae73 },
+  { id: 'ice-giant', label: 'Ice giant', weight: 0.08, radius: [2.5, 5.5], density: [0.18, 0.45], orbitRatio: [5, 30], albedo: [0.25, 0.62], pressure: [0.1, 10], ocean: [0, 0], internalHeat: [20, 80], solid: false, atmosphereRanges: [['H₂', 55, 80], ['He', 10, 35], ['CH₄', 1, 12], ['NH₃', 0.001, 2], ['H₂O', 0.001, 3], ['N₂', 0.001, 1], ['H₂S', 0.001, 0.1], ['PH₃', 0.001, 0.1]], color: 0x76bbff }
 ];
 
 function hash01(text) {
@@ -43,6 +43,12 @@ function hash01(text) {
 
 function sample(seed, key, range) {
   return range[0] + hash01(`${seed}:${key}`) * (range[1] - range[0]);
+}
+
+function createAtmosphereMix(seed, ranges) {
+  const rawMix = ranges.map(([gas, low, high]) => [gas, sample(seed, `gas:${gas}`, [low, high])]);
+  const total = rawMix.reduce((sum, gas) => sum + gas[1], 0);
+  return rawMix.map(([gas, abundance]) => [gas, 100 * abundance / total]);
 }
 
 function chooseArchetype(seed) {
@@ -96,11 +102,25 @@ function chooseStar(seed) {
 }
 
 function greenhouseOpticalDepth(atmosphere, pressureBar) {
-  const absorption = atmosphere.reduce((sum, gas) => {
-    const coefficients = { 'CO₂': 8, 'H₂O': 9, 'CH₄': 18, 'SO₂': 4 };
-    return sum + (coefficients[gas[0]] || 0) * gas[1] / 100;
-  }, 0);
-  return Math.max(0, 2 * absorption * Math.log1p(pressureBar));
+  // Relative broadband absorption weights for a gray, well-mixed atmosphere.
+  // They are intentionally simple coefficients, not wavelength-resolved line data.
+  const coefficients = {
+    'CO₂': 8, 'H₂O': 9, 'CH₄': 18, 'SO₂': 4, 'NH₃': 6,
+    'H₂S': 5, 'PH₃': 8, 'N₂O': 20, 'O₃': 8, 'CO': 0.05
+  };
+  let absorption = 0;
+  let collisionInducedFraction = 0;
+  for (let i = 0; i < atmosphere.length; i++) {
+    const gas = atmosphere[i];
+    const fraction = gas[1] / 100;
+    absorption += (coefficients[gas[0]] || 0) * fraction;
+    if (['N₂', 'H₂', 'He'].includes(gas[0])) collisionInducedFraction += fraction;
+  }
+
+  const pressureColumn = Math.log1p(pressureBar);
+  const collisionInducedAbsorption = 0.025 * collisionInducedFraction
+    * Math.pow(pressureBar, 0.8);
+  return Math.max(0, 2 * absorption * pressureColumn + collisionInducedAbsorption);
 }
 
 /** Return deterministic physical and climate estimates for a textual seed. */
@@ -131,6 +151,7 @@ export function createPlanetaryProfile(seedValue) {
     : sample(seed, 'rotation-period', [8, 72]);
   const bondAlbedo = sample(seed, 'albedo', archetype.albedo);
   const atmosphericPressureBar = sample(seed, 'pressure', archetype.pressure);
+  const atmosphere = createAtmosphereMix(seed, archetype.atmosphereRanges);
   const internalHeatK = sample(seed, 'internal-heat', archetype.internalHeat);
   const eccentricityFluxCorrection = Math.pow(1 - orbitalEccentricity * orbitalEccentricity, -0.125);
   const equilibriumTemperatureK = 278.5
@@ -138,7 +159,7 @@ export function createPlanetaryProfile(seedValue) {
     / Math.sqrt(orbitalDistanceAU)
     * eccentricityFluxCorrection
     * Math.pow(1 - bondAlbedo, 0.25);
-  const greenhouseOpticalDepthValue = greenhouseOpticalDepth(archetype.atmosphere, atmosphericPressureBar);
+  const greenhouseOpticalDepthValue = greenhouseOpticalDepth(atmosphere, atmosphericPressureBar);
   const greenhouseFactor = Math.pow(1 + 0.75 * greenhouseOpticalDepthValue, 0.25);
   const temperatureK = Math.pow(
     Math.pow(equilibriumTemperatureK * greenhouseFactor, 4) + Math.pow(internalHeatK, 4),
@@ -167,9 +188,10 @@ export function createPlanetaryProfile(seedValue) {
   const molarMassesGPerMol = {
     'N₂': 28.014, 'O₂': 31.998, 'Ar': 39.948, 'CO₂': 44.01,
     'H₂O': 18.015, 'CH₄': 16.043, 'SO₂': 64.066, 'H₂': 2.016,
-    'He': 4.003, 'Other': 28.0
+    'He': 4.003, 'NH₃': 17.031, 'H₂S': 34.081, 'N₂O': 44.013,
+    'O₃': 47.998, 'CO': 28.01, 'PH₃': 33.998, 'Ne': 20.18, 'Other': 28.0
   };
-  const meanMolarMassKgPerMol = archetype.atmosphere.reduce(
+  const meanMolarMassKgPerMol = atmosphere.reduce(
     (sum, gas) => sum + molarMassesGPerMol[gas[0]] * gas[1] / 100 / 1000,
     0
   );
@@ -182,6 +204,13 @@ export function createPlanetaryProfile(seedValue) {
     renderType: ARCHETYPES.indexOf(archetype),
     label: archetype.label,
     solidSurface: archetype.solid,
+    surfaceState: !archetype.solid
+      ? 'cloud-top regime'
+      : temperatureK >= 373.15
+        ? 'superheated · no stable liquid water'
+        : temperatureK <= 273.15
+          ? 'globally frozen surface'
+          : 'potential liquid-water temperature range',
     radiusEarth,
     massEarth,
     gravityG,
@@ -207,7 +236,7 @@ export function createPlanetaryProfile(seedValue) {
     bondAlbedo,
     atmosphericPressureBar,
     atmosphereReference: archetype.solid ? 'surface' : 'cloud-top reference level',
-    atmosphere: archetype.atmosphere.map(gas => ({name: gas[0], percent: gas[1]})),
+    atmosphere: atmosphere.map(gas => ({name: gas[0], percent: gas[1]})),
     equilibriumTemperatureK,
     temperatureAtPeriapsisK,
     temperatureAtApoapsisK,

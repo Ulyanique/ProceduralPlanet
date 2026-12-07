@@ -19,7 +19,8 @@ describe('civilizationLevel', () => {
 
   test('allows a seeded settlement level only when basic surface-habitability checks pass', () => {
     const temperateWorld = {
-      id: 'terrestrial', solidSurface: true, temperatureK: 288, atmosphericPressureBar: 1
+      id: 'terrestrial', solidSurface: true, temperatureK: 288, atmosphericPressureBar: 1,
+      atmosphere: [{name: 'O₂', percent: 21}]
     }
     expect(civilizationLevel('habitable-7', temperateWorld)).toBe(0.85)
   })

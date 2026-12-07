@@ -58,8 +58,29 @@ describe('createPlanetaryProfile', () => {
     ]))
   })
 
-  test('atmospheric mixtures are normalized to 100 percent', () => {
+  test('chemical abundance changes greenhouse opacity within one planet class', () => {
+    const profiles = []
+    for (let i = 0; i < 500; i++) {
+      const profile = createPlanetaryProfile(`chemistry-class-${i}`)
+      if (profile.id === 'terrestrial') profiles.push(profile)
+    }
+    const first = profiles[0]
+    const varied = profiles.find(profile =>
+      JSON.stringify(profile.atmosphere) !== JSON.stringify(first.atmosphere)
+      && profile.greenhouseOpticalDepth !== first.greenhouseOpticalDepth
+    )
+    expect(varied).toBeDefined()
+  })
+
+  test('atmospheric mixtures are seed-variable, repeatable and normalized', () => {
     const profile = createPlanetaryProfile('atmosphere-check')
-    expect(profile.atmosphere.reduce((sum, gas) => sum + gas.percent, 0)).toBe(100)
+    const sameSeed = createPlanetaryProfile('atmosphere-check')
+    const otherSeed = createPlanetaryProfile('different-atmosphere-check')
+    const total = profile.atmosphere.reduce((sum, gas) => sum + gas.percent, 0)
+
+    expect(profile.atmosphere).toEqual(sameSeed.atmosphere)
+    expect(profile.atmosphere).not.toEqual(otherSeed.atmosphere)
+    expect(total).toBeCloseTo(100, 10)
+    expect(profile.atmosphere.every(gas => gas.percent >= 0)).toBe(true)
   })
 })

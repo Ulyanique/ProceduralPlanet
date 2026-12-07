@@ -28,6 +28,13 @@ function formatPeriodHours(hours) {
   return hours < 72 ? `${hours.toFixed(1)} h` : `${(hours / 24).toFixed(1)} d`;
 }
 
+function formatMolePercent(percent) {
+  if (percent >= 10) return `${percent.toFixed(0)}%`;
+  if (percent >= 1) return `${percent.toFixed(1)}%`;
+  if (percent >= 0.01) return `${percent.toFixed(2)}%`;
+  return `${percent.toExponential(1)}%`;
+}
+
 class Planet {
 
   constructor() {
@@ -245,13 +252,13 @@ class Planet {
     if (!this.planetProfile) return;
     const profile = this.planetProfile;
     const summary = [
-      `<strong>${profile.label}</strong>`,
+      `<strong>${profile.label}</strong> · ${profile.surfaceState}`,
       `Radius ${profile.radiusEarth.toFixed(2)} R⊕ · Mass ${profile.massEarth.toFixed(2)} M⊕ · g ${profile.gravityG.toFixed(2)} g⊕`,
       `Star ${profile.star.spectralType} · ${profile.star.massSolar.toFixed(2)} M☉ · ${profile.star.radiusSolar.toFixed(2)} R☉ · ${Math.round(profile.star.effectiveTemperatureK)} K · ${profile.star.luminositySolar.toFixed(3)} L☉ · Age ${profile.star.ageGyr.toFixed(1)} Gyr`,
       `Orbit ${profile.orbitalDistanceAU.toFixed(3)} AU · e ${profile.orbitalEccentricity.toFixed(2)} · Period ${formatPeriodHours(profile.orbitalPeriodHours)}`,
       `Rotation ${formatPeriodHours(profile.rotationPeriodHours)} · Tilt ${profile.axialTiltDeg.toFixed(1)}°${profile.tidallyLocked ? ' · synchronous' : ''} · Albedo ${profile.bondAlbedo.toFixed(2)}`,
       `Atmosphere ${profile.atmosphericPressureBar.toFixed(2)} bar (${profile.atmosphereReference}) · H ${profile.scaleHeightKm.toFixed(1)} km`,
-      profile.atmosphere.map(gas => `${gas.name} ${gas.percent}%`).join(' · '),
+      `Mole % · ${profile.atmosphere.map(gas => `${gas.name} ${formatMolePercent(gas.percent)}`).join(' · ')}`,
       `T eq ${Math.round(profile.equilibriumTemperatureK)} K · ${profile.temperatureLocation} ${Math.round(profile.temperatureK)} K`,
       `Estimated range ${Math.round(profile.seasonalTemperatureMinK)}–${Math.round(profile.seasonalTemperatureMaxK)} K · day/night ±${Math.round(profile.dayNightAmplitudeK)} K`,
       `Gray-atmosphere τ ${profile.greenhouseOpticalDepth.toFixed(2)} · Internal heat ${Math.round(profile.internalHeatK)} K`
