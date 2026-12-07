@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test -- --runInBand
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Smoke-test in bundled Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          NODE_ENV=testing node build/dev-server.js > /tmp/procedural-planet-dev.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          ready=0
+          for attempt in {1..60}; do
+            if grep -q "Compiled successfully" /tmp/procedural-planet-dev.log; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/procedural-planet-dev.log
+            echo "Dev server did not compile successfully" >&2
+            exit 1
+          fi
+
+          npm run smoke -- http://127.0.0.1:8080/
