@@ -34,6 +34,9 @@ class Planet {
     this.resolution = 1024;
     this.size = 1000;
     this.waterLevel = 0.0;
+    // Matches the shader's previous hard-coded warp amplitude, preserving
+    // existing seed output until the user changes this control.
+    this.domainWarp = 0.1;
     // this.waterLevel = 0.5;
 
     this.heightMaps = [];
@@ -75,8 +78,8 @@ class Planet {
        }
       });
 
-
-
+    this.domainWarpControl = debugFolder.add(this, "domainWarp", 0.0, 0.25).step(0.01);
+    this.domainWarpControl.onFinishChange(() => { this.regenerate(); });
 
     this.biome = new Biome();
     this.nebulaeGradient = new NebulaeGradient();
@@ -367,6 +370,7 @@ class Planet {
       res2: this.randRange(resMin, resMax),
       resMix: this.randRange(resMin, resMax),
       mixScale: this.randRange(0.5, 1.0),
+      domainWarp: this.domainWarp,
       doesRidged: Math.floor(this.randRange(0, 4))
       // doesRidged: 1
     });
@@ -382,6 +386,7 @@ class Planet {
       res2: this.randRange(resMin, resMax),
       resMix: this.randRange(resMin, resMax),
       mixScale: this.randRange(0.5, 1.0),
+      domainWarp: this.domainWarp,
       doesRidged: Math.floor(this.randRange(0, 4))
       // doesRidged: 0
     });
