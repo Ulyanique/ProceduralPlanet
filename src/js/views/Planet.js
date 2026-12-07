@@ -34,7 +34,8 @@ class Planet {
 
     this.materials = [];
     this.roughness = 0.8;
-    this.metalness = 0.5;
+    // Rock, soil and liquid water are dielectrics, not metal.
+    this.metalness = 0.0;
     this.normalScale = 3.0;
     this.resolution = 1024;
     this.size = 1000;
