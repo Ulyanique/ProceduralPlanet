@@ -16,7 +16,13 @@ export function domainWarpFromParam(value) {
 
 /** Preserve the seed and terrain-warp setting in a shareable planet URL. */
 export function updatePlanetUrl(seed, domainWarp, url) {
-  const seedUrl = updateQueryString('seed', seed, url)
+  // Query values must be encoded before composing the URL. Apart from preserving
+  // seeds containing reserved characters, this prevents markup from being
+  // interpreted when the seed is later rendered in the UI.
+  const encodedSeed = seed === null || seed === undefined
+    ? seed
+    : encodeURIComponent(String(seed))
+  const seedUrl = updateQueryString('seed', encodedSeed, url)
   const warp = domainWarpFromParam(domainWarp).toFixed(2)
   return updateQueryString('warp', warp, seedUrl)
 }

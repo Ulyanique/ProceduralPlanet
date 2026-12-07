@@ -171,6 +171,26 @@ function sleep(ms) {
     await page.screenshot({ path: SHOT_PATH });
     report.screenshot = SHOT_PATH;
 
+    // A shared seed is untrusted input. Verify it is rendered literally in
+    // both responsive UI labels rather than parsed as markup.
+    const hostileSeed = '<img src=x onerror="window.__planetXss=1">';
+    const hostileSeedUrl = new URL(url);
+    hostileSeedUrl.searchParams.set('seed', hostileSeed);
+    await page.goto(hostileSeedUrl.toString(), { waitUntil: 'networkidle2', timeout: 90000 });
+    await page.waitForFunction(() => !document.getElementById('loadingBarHolder'), {
+      timeout: 120000,
+      polling: 500
+    });
+    report.seedRenderedAsText = await page.evaluate((seed) => {
+      const desktopName = document.getElementById('planetName');
+      const mobileName = document.getElementById('planetNameMobile');
+      return !!desktopName && !!mobileName
+        && desktopName.textContent === seed
+        && mobileName.textContent === seed
+        && document.querySelectorAll('#planetName img, #planetNameMobile img').length === 0
+        && window.__planetXss !== 1;
+    }, hostileSeed);
+
     console.log('=== browser smoke report ===');
     console.log(JSON.stringify(report, null, 2));
     if (resourceIssues.length) {
@@ -200,6 +220,7 @@ function sleep(ms) {
       report.sharedPlanet &&
       report.sharedPlanet.seed === report.planetName &&
       Number(report.sharedPlanet.domainWarp) === Number(report.domainWarpValue) &&
+      report.seedRenderedAsText &&
       errors.length === 0;
 
     console.log(pass ? 'SMOKE PASS' : 'SMOKE FAIL');

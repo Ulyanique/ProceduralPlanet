@@ -237,12 +237,13 @@ class Planet {
   updatePlanetName() {
     let planetName = document.getElementById("planetName");
     if (planetName != null) {
-      planetName.innerHTML = this.seedString;
+      // Seeds may come directly from a shared URL; render them as text, never HTML.
+      planetName.textContent = this.seedString;
     }
 
     let planetNameMobile = document.getElementById("planetNameMobile");
     if (planetNameMobile != null) {
-      planetNameMobile.innerHTML = this.seedString;
+      planetNameMobile.textContent = this.seedString;
     }
 
     this.updatePlanetSummary();

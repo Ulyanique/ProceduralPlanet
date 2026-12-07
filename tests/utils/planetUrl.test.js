@@ -47,4 +47,13 @@ describe('updatePlanetUrl', () => {
     expect(getParameterByName('warp', updatePlanetUrl('A', 0.126, 'https://planet.test/')))
       .toBe('0.13')
   })
+
+  test('round-trips seeds containing reserved URL and HTML characters safely', () => {
+    const seed = 'A & B <script>alert(1)</script> + #world'
+    const url = updatePlanetUrl(seed, 0.1, 'https://planet.test/?mode=show')
+
+    expect(getParameterByName('seed', url)).toBe(seed)
+    expect(url).not.toContain('<script>')
+    expect(url).toContain('mode=show')
+  })
 })
