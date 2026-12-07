@@ -452,6 +452,7 @@ class Planet {
 
     this.textureMap.render({
       resolution: this.resolution,
+      waterLevel: this.waterLevel,
       heightMaps: this.heightMaps,
       moistureMaps: this.moistureMaps,
       biomeMap: this.biome.texture

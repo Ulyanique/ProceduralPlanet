@@ -17,6 +17,9 @@ class TextureMap extends Map {
     for (let i = 0; i < 6; i++) {
       this.mats[i] = new THREE.ShaderMaterial({
         uniforms: {
+          index: {type: "i", value: i},
+          resolution: {type: "f", value: 0},
+          waterLevel: {type: "f", value: 0},
           biomeMap: {type: "t", value: new THREE.Texture()},
           heightMap: {type: "t", value: new THREE.Texture()},
           moistureMap: {type: "t", value: new THREE.Texture()}
@@ -39,6 +42,8 @@ class TextureMap extends Map {
 
     for (let i = 0; i < 6; i++) {
 
+      this.mats[i].uniforms.resolution.value = props.resolution;
+      this.mats[i].uniforms.waterLevel.value = props.waterLevel;
       this.mats[i].uniforms.heightMap.value = props.heightMaps[i];
       this.mats[i].uniforms.moistureMap.value = props.moistureMaps[i];
       this.mats[i].uniforms.biomeMap.value = props.biomeMap;
