@@ -44,9 +44,11 @@ Ready-made example: [`scripts/browser-smoke.js`](scripts/browser-smoke.js) —
 loads the page, waits for the render-queue bake to finish, asserts that the
 canvas + WebGL context + action buttons (New Planet / Share / Save PNG / Cube Atlas),
 terrain controls, and brand tag exist, exercises cube-atlas PNG export, verifies
-Share preserves the seed and terrain-warp value, verifies untrusted seed markup
-is shown as literal text, collects JS errors, and writes a screenshot to
-`smoke/planet.png` (git-ignored).
+Share preserves the seed and terrain-warp value, checks the model-limitations
+disclosure in desktop/mobile UI (including the expanded mobile layout), verifies
+untrusted seed markup is shown as literal text, collects JS errors, and writes a
+screenshot to `smoke/planet.png`
+(git-ignored).
 Exit code 0 = pass, so it can gate CI.
 
 ### Recipe for your own checks

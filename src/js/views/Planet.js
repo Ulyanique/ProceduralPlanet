@@ -262,7 +262,8 @@ class Planet {
       `Mole % · ${profile.atmosphere.map(gas => `${gas.name} ${formatMolePercent(gas.percent)}`).join(' · ')}`,
       `T eq ${Math.round(profile.equilibriumTemperatureK)} K · ${profile.temperatureLocation} ${Math.round(profile.temperatureK)} K`,
       `Estimated range ${Math.round(profile.seasonalTemperatureMinK)}–${Math.round(profile.seasonalTemperatureMaxK)} K · day/night ±${Math.round(profile.dayNightAmplitudeK)} K`,
-      `Gray-atmosphere τ ${profile.greenhouseOpticalDepth.toFixed(2)} · Internal heat ${Math.round(profile.internalHeatK)} K`
+      `Gray-atmosphere τ ${profile.greenhouseOpticalDepth.toFixed(2)} · Internal heat ${Math.round(profile.internalHeatK)} K`,
+      `<details class="modelNotes"><summary>Model limitations</summary><div>Global-average blackbody energy balance with Bond albedo and a gray-atmosphere greenhouse estimate. Seasonal and day/night ranges are heuristic, not local weather. No wavelength-resolved radiative transfer or atmospheric circulation is modeled, and visual clouds are not coupled to the climate estimate. Giant temperatures refer to modeled cloud tops, not a solid surface.</div></details>`
     ].map(line => `<div>${line}</div>`).join('');
 
     const desktopSummary = document.getElementById('planetSummary');

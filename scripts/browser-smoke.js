@@ -163,6 +163,10 @@ function sleep(ms) {
         brand: (document.getElementById('brandTag') || {}).textContent || null,
         planetName:
           (document.getElementById('planetName') || {}).textContent || null,
+        modelLimitationsDocumented: [
+          document.querySelector('#planetSummary details.modelNotes'),
+          document.querySelector('#planetSummaryMobile details.modelNotes')
+        ].every(note => note && note.textContent.includes('blackbody energy balance')),
         loadingBarGone: !document.getElementById('loadingBarHolder')
       };
     }, cubeAtlasExport, shareLink);
@@ -176,6 +180,9 @@ function sleep(ms) {
     const hostileSeed = '<img src=x onerror="window.__planetXss=1">';
     const hostileSeedUrl = new URL(url);
     hostileSeedUrl.searchParams.set('seed', hostileSeed);
+    // Set the viewport before navigation so the renderer creates a true mobile
+    // canvas instead of retaining its previous desktop drawing-buffer width.
+    await page.setViewport({ width: 390, height: 844 });
     await page.goto(hostileSeedUrl.toString(), { waitUntil: 'networkidle2', timeout: 90000 });
     await page.waitForFunction(() => !document.getElementById('loadingBarHolder'), {
       timeout: 120000,
@@ -190,6 +197,20 @@ function sleep(ms) {
         && document.querySelectorAll('#planetName img, #planetNameMobile img').length === 0
         && window.__planetXss !== 1;
     }, hostileSeed);
+
+    report.mobileModelNotesUsable = await page.evaluate(() => {
+      const notes = document.querySelector('#planetSummaryMobile details.modelNotes');
+      if (!notes) return false;
+      notes.querySelector('summary').click();
+      const infoBox = document.getElementById('infoBoxMobile').getBoundingClientRect();
+      const actions = document.getElementById('newPlanetButtonHolder').getBoundingClientRect();
+      return notes.open
+        && notes.textContent.includes('blackbody energy balance')
+        && document.documentElement.scrollWidth <= window.innerWidth
+        && infoBox.left >= 0
+        && infoBox.right <= window.innerWidth
+        && infoBox.bottom < actions.top;
+    });
 
     console.log('=== browser smoke report ===');
     console.log(JSON.stringify(report, null, 2));
@@ -220,6 +241,8 @@ function sleep(ms) {
       report.sharedPlanet &&
       report.sharedPlanet.seed === report.planetName &&
       Number(report.sharedPlanet.domainWarp) === Number(report.domainWarpValue) &&
+      report.modelLimitationsDocumented &&
+      report.mobileModelNotesUsable &&
       report.seedRenderedAsText &&
       errors.length === 0;
 

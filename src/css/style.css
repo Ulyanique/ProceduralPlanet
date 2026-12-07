@@ -90,6 +90,21 @@ body {
   line-height: 16px;
 }
 
+.modelNotes {
+  margin-top: 3px;
+  color: rgba(235, 242, 250, 0.82);
+}
+
+.modelNotes summary {
+  color: rgba(235, 242, 250, 0.96);
+  cursor: pointer;
+}
+
+.modelNotes > div {
+  margin-top: 4px;
+  line-height: 13px;
+}
+
 #instructions {
   font-size: 10px;
 }
@@ -121,6 +136,11 @@ body {
   line-height: 28px;
 }
 
+#planetName,
+#planetNameMobile {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 
 #newPlanetButtonHolder {
   position: absolute;
