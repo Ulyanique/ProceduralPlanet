@@ -11,6 +11,7 @@
  *   - page loads without uncaught JS errors or failed console.error
  *   - a WebGL canvas exists and has a live context
  *   - the action bar buttons (New Planet / Share / Save PNG) exist
+ *   - terrain controls (Domain Warp / Show Night Lights) are registered
  *   - the brand tag shows the developer name
  *   - a screenshot is written to smoke/planet.png
  */
@@ -104,6 +105,9 @@ function sleep(ms) {
         buttons: Array.from(document.querySelectorAll('.actionButton')).map(
           (b) => b.textContent
         ),
+        debugControls: Array.from(document.querySelectorAll('.dg .property-name')).map(
+          (control) => control.textContent.trim()
+        ),
         brand: (document.getElementById('brandTag') || {}).textContent || null,
         planetName:
           (document.getElementById('planetName') || {}).textContent || null,
@@ -133,6 +137,8 @@ function sleep(ms) {
       report.buttons.includes('New Planet') &&
       report.buttons.includes('Share') &&
       report.buttons.includes('Save PNG') &&
+      report.debugControls.includes('Domain Warp') &&
+      report.debugControls.includes('Show Night Lights') &&
       errors.length === 0;
 
     console.log(pass ? 'SMOKE PASS' : 'SMOKE FAIL');

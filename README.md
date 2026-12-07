@@ -16,6 +16,7 @@ Procedural Planets in WebGL using three.js
 * **Share** — copy a shareable link with the current seed to the clipboard
 * **Save PNG** — export the current view as a PNG image
 * **Domain Warp** (Debug panel) — adjust terrain distortion; changes are applied when the slider is released
+* **Show Night Lights** (Debug panel) — toggle procedural, seed-specific city lights on the dark side
 * **H** — show / hide UI
 * Drag / scroll — orbit and zoom the camera
 

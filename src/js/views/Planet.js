@@ -6,6 +6,7 @@ import TextureMap from 'views/TextureMap.js'
 import NormalMap from 'views/NormalMap.js'
 import RoughnessMap from 'views/RoughnessMap.js'
 import Clouds from 'views/Clouds.js'
+import NightLights from 'views/NightLights.js'
 import Stars from 'views/Stars.js'
 import Nebula from 'views/Nebula.js'
 import Sun from 'views/Sun.js'
@@ -37,6 +38,7 @@ class Planet {
     // Matches the shader's previous hard-coded warp amplitude, preserving
     // existing seed output until the user changes this control.
     this.domainWarp = 0.1;
+    this.showNightLights = true;
     // this.waterLevel = 0.5;
 
     this.heightMaps = [];
@@ -78,8 +80,11 @@ class Planet {
        }
       });
 
-    this.domainWarpControl = debugFolder.add(this, "domainWarp", 0.0, 0.25).step(0.01);
+    this.domainWarpControl = debugFolder.add(this, "domainWarp", 0.0, 0.25).step(0.01).name("Domain Warp");
     this.domainWarpControl.onFinishChange(() => { this.regenerate(); });
+    debugFolder.add(this, "showNightLights").name("Show Night Lights").onChange(value => {
+      if (this.nightLights) this.nightLights.setEnabled(value);
+    });
 
     this.biome = new Biome();
     this.nebulaeGradient = new NebulaeGradient();
@@ -336,6 +341,10 @@ class Planet {
     this.computeGeometry(geo);
     this.ground = new THREE.Mesh(geo, this.materials);
     this.view.add(this.ground);
+
+    this.nightLights = new NightLights(geo);
+    // Keep the light layer locked to the rotating terrain mesh.
+    this.ground.add(this.nightLights.view);
   }
 
 
@@ -389,6 +398,12 @@ class Planet {
       domainWarp: this.domainWarp,
       doesRidged: Math.floor(this.randRange(0, 4))
       // doesRidged: 0
+    });
+
+    this.nightLights.render({
+      heightMaps: this.heightMaps,
+      waterLevel: this.waterLevel,
+      seed: this.seed
     });
 
     this.textureMap.render({
