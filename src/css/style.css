@@ -112,15 +112,17 @@ body {
   z-index: 1000;
   bottom: 0px;
   width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 8px;
 }
 
-#newPlanetButton {
-  margin: 0 auto;
-
-  width: 145px;
+.actionButton {
+  min-width: 120px;
   color: #FFFFFF;
   background-color: rgba(0, 0, 0, 0.8);
-  padding: 12px 12px 12px 12px;
+  padding: 12px 16px 12px 16px;
   font-size: 18px;
   font-family: "Helvetica-Light", sans-serif;
   line-height: 18px;
@@ -131,7 +133,7 @@ body {
   transition-duration: 0.3s;
 }
 
-#newPlanetButton:hover {
+.actionButton:hover {
   color: black;
   background-color: white;
 }

@@ -14,6 +14,7 @@ class AbstractApplication {
         window.camera = this._camera;
 
         this._scene = new THREE.Scene();
+        window.scene = this._scene;
 
         this._renderer = new THREE.WebGLRenderer({antialias: false, alpha: true});
         this._renderer.setPixelRatio( window.devicePixelRatio );

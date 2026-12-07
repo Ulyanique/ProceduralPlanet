@@ -85,8 +85,7 @@ class Planet {
     this.createStars();
     this.createNebula();
     this.createSun();
-    // this.createClouds();
-    // this.createGlow();
+    this.createClouds();
 
     // this.atmosphereRing = new AtmosphereRing();
     // this.view.add(this.atmosphereRing.view);
@@ -142,7 +141,7 @@ class Planet {
       this.ground.rotation.y += 0.0005;
       this.stars.view.rotation.y += 0.0003;
       this.nebula.view.rotation.y += 0.0003;
-      // this.clouds.view.rotation.y += 0.0007;
+      this.clouds.view.rotation.y += 0.0007;
     }
 
     this.atmosphere.update();
@@ -188,14 +187,25 @@ class Planet {
 
     this.updatePlanetName();
 
-    // new planet button
-    let newPlanetButtonHolder = document.createElement("div");
-    newPlanetButtonHolder.setAttribute("id", "newPlanetButtonHolder");
-    newPlanetButtonHolder.innerHTML = "<div id='newPlanetButton'>New Planet</div>";
-    document.body.appendChild(newPlanetButtonHolder);
+    // action buttons: new random planet / share link / export image
+    let actionButtons = [
+      { id: 'newPlanetButton', label: 'New Planet', onClick: () => this.randomize() },
+      { id: 'shareButton', label: 'Share', onClick: () => this.shareSeed() },
+      { id: 'exportButton', label: 'Save PNG', onClick: () => this.exportPNG() }
+    ];
 
-    let newPlanetButton = document.getElementById("newPlanetButton");
-    newPlanetButton.addEventListener('click', (e) => {this.randomize()} );
+    let actionBarHolder = document.createElement("div");
+    actionBarHolder.setAttribute("id", "newPlanetButtonHolder");
+    document.body.appendChild(actionBarHolder);
+
+    for (let action of actionButtons) {
+      let button = document.createElement("div");
+      button.setAttribute("id", action.id);
+      button.setAttribute("class", "actionButton");
+      button.innerHTML = action.label;
+      button.addEventListener('click', action.onClick);
+      actionBarHolder.appendChild(button);
+    }
   }
 
   updatePlanetName() {
@@ -246,6 +256,51 @@ class Planet {
     this.renderScene();
   }
 
+  shareSeed() {
+    let url = updateQueryString("seed", this.seedString);
+    let button = document.getElementById("shareButton");
+
+    let flash = (text) => {
+      if (!button) return;
+      let original = button.innerHTML;
+      button.innerHTML = text;
+      setTimeout(() => { button.innerHTML = original; }, 1500);
+    };
+
+    let fallbackCopy = () => {
+      let textarea = document.createElement("textarea");
+      textarea.value = url;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+      document.body.removeChild(textarea);
+      flash("Copied!");
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url)
+        .then(() => flash("Copied!"))
+        .catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  exportPNG() {
+    if (!window.renderer || !window.scene || !window.camera) return;
+
+    // draw one fresh frame so the drawing buffer holds the current state
+    window.renderer.render(window.scene, window.camera);
+    let dataUrl = window.renderer.domElement.toDataURL("image/png");
+
+    let link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = "planet-" + String(this.seedString).replace(/\s+/g, "-") + ".png";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
   createScene() {
     this.heightMap = new NoiseMap();
     this.heightMaps = this.heightMap.maps;
@@ -288,7 +343,7 @@ class Planet {
 
     this.seed = this.randRange(0, 1) * 1000.0;
     this.waterLevel = this.randRange(0.1, 0.5);
-    // this.clouds.resolution = this.resolution;
+    this.clouds.resolution = this.resolution;
 
     const scale = normalScaleForResolution(this.resolution);
     if (scale !== undefined) this.normalScale = scale;
@@ -298,8 +353,7 @@ class Planet {
     this.stars.resolution = this.resolution;
     this.nebula.resolution = this.resolution;
     this.atmosphere.randomizeColor();
-    // this.clouds.randomizeColor();
-    // this.clouds.color = this.atmosphere.color;
+    this.clouds.randomizeColor();
 
     window.renderQueue.start();
 
@@ -352,9 +406,9 @@ class Planet {
       waterLevel: this.waterLevel
     });
 
-    // this.clouds.render({
-    //   waterLevel: this.waterLevel
-    // });
+    this.clouds.render({
+      waterLevel: this.waterLevel
+    });
 
     this.stars.render({
       nebulaeMap: this.nebulaeGradient.texture
