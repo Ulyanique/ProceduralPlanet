@@ -201,13 +201,11 @@ void main() {
 	n1 *= 0.1;
 	n1 = 1.0-n1;
 
-	n2 = 1.0-n2;
-	n2 = pow(n2, 5.0);
-	n2 *= 0.3;
-	n2 = 1.0-n2;
-	n2 = pow(n2, 5.0);
+	// Keep clouds in distinct formations instead of filling nearly the entire
+	// shell with low-opacity haze. Smooth thresholds preserve soft edges.
+	float cloudAlpha = smoothstep(0.35, 0.58, n2) * 0.65;
 
-	gl_FragColor = vec4(vec3(n1), n2);
+	gl_FragColor = vec4(vec3(n1), cloudAlpha);
 	///////////////////
 
 
