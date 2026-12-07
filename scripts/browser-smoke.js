@@ -13,6 +13,7 @@
  *   - action bar buttons (New Planet / Share / Save PNG / Cube Atlas) exist
  *   - terrain controls (Domain Warp / Show Night Lights) are registered
  *   - the cube atlas exporter reads the baked faces and produces a PNG
+ *   - Share preserves the current seed and domain-warp value
  *   - the brand tag shows the developer name
  *   - a screenshot is written to smoke/planet.png
  */
@@ -107,7 +108,26 @@ function sleep(ms) {
       return capturedDownload;
     });
 
-    const report = await page.evaluate((cubeAtlasExport) => {
+    const shareLink = await page.evaluate(async () => {
+      let capturedLink = null;
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText(value) {
+            capturedLink = value;
+            return Promise.resolve();
+          }
+        }
+      });
+      document.getElementById('shareButton').click();
+      await Promise.resolve(); // allow the clipboard promise's success handler to run
+      // Restore the temporary success label so the regular button assertion
+      // and saved screenshot see the normal UI state.
+      document.getElementById('shareButton').textContent = 'Share';
+      return capturedLink;
+    });
+
+    const report = await page.evaluate((cubeAtlasExport, shareLink) => {
       const canvas = document.querySelector('canvas');
       let hasWebGL = false;
       if (canvas) {
@@ -126,13 +146,26 @@ function sleep(ms) {
         debugControls: Array.from(document.querySelectorAll('.dg .property-name')).map(
           (control) => control.textContent.trim()
         ),
+        domainWarpValue: (() => {
+          const control = Array.from(document.querySelectorAll('.dg .property-name'))
+            .find((item) => item.textContent.trim() === 'Domain Warp');
+          const input = control && control.parentElement.querySelector('input');
+          return input ? input.value : null;
+        })(),
         cubeAtlasExport,
+        sharedPlanet: shareLink ? (() => {
+          const sharedUrl = new URL(shareLink, window.location.href);
+          return {
+            seed: sharedUrl.searchParams.get('seed'),
+            domainWarp: sharedUrl.searchParams.get('warp')
+          };
+        })() : null,
         brand: (document.getElementById('brandTag') || {}).textContent || null,
         planetName:
           (document.getElementById('planetName') || {}).textContent || null,
         loadingBarGone: !document.getElementById('loadingBarHolder')
       };
-    }, cubeAtlasExport);
+    }, cubeAtlasExport, shareLink);
 
     fs.mkdirSync(SHOT_DIR, { recursive: true });
     await page.screenshot({ path: SHOT_PATH });
@@ -159,9 +192,14 @@ function sleep(ms) {
       report.buttons.includes('Cube Atlas') &&
       report.debugControls.includes('Domain Warp') &&
       report.debugControls.includes('Show Night Lights') &&
+      report.domainWarpValue !== null &&
+      Number.isFinite(Number(report.domainWarpValue)) &&
       report.cubeAtlasExport &&
       report.cubeAtlasExport.mimeType === 'data:image/png;base64,' &&
       report.cubeAtlasExport.filename.endsWith('-cube-atlas.png') &&
+      report.sharedPlanet &&
+      report.sharedPlanet.seed === report.planetName &&
+      Number(report.sharedPlanet.domainWarp) === Number(report.domainWarpValue) &&
       errors.length === 0;
 
     console.log(pass ? 'SMOKE PASS' : 'SMOKE FAIL');

@@ -14,8 +14,9 @@ import Glow from 'views/Glow.js'
 import NebulaeGradient from 'views/NebulaeGradient.js'
 import AtmosphereRing from 'views/AtmosphereRing.js'
 import { createRng, randInRange } from 'js/utils/rng'
-import { getParameterByName, updateQueryString } from 'js/utils/url'
+import { getParameterByName } from 'js/utils/url'
 import { generatePlanetName } from 'js/utils/planetName'
+import { DEFAULT_DOMAIN_WARP, domainWarpFromParam, updatePlanetUrl } from 'js/utils/planetUrl'
 import { normalScaleForResolution } from 'js/utils/normalScale'
 import { createCubeAtlas } from 'js/utils/cubeAtlas'
 
@@ -40,7 +41,7 @@ class Planet {
     this.waterLevel = 0.0;
     // Matches the shader's previous hard-coded warp amplitude, preserving
     // existing seed output until the user changes this control.
-    this.domainWarp = 0.1;
+    this.domainWarp = DEFAULT_DOMAIN_WARP;
     this.showNightLights = true;
     // this.waterLevel = 0.5;
 
@@ -238,6 +239,8 @@ class Planet {
 
   loadSeedFromURL() {
     this.seedString = getParameterByName("seed");
+    this.domainWarp = domainWarpFromParam(getParameterByName("warp"));
+    if (this.domainWarpControl) this.domainWarpControl.updateDisplay();
     if (this.seedString) {
       console.log("seed string exists");
       this.regenerate();
@@ -249,8 +252,8 @@ class Planet {
   }
 
   loadSeedFromTextfield() {
-    let url = updateQueryString("seed", this.seedString);
-    window.history.pushState({seed: this.seedString}, this.seedString, url);
+    let url = updatePlanetUrl(this.seedString, this.domainWarp);
+    window.history.pushState({seed: this.seedString, domainWarp: this.domainWarp}, this.seedString, url);
     this.regenerate();
   }
 
@@ -262,14 +265,14 @@ class Planet {
   randomize() {
     this.seedString = generatePlanetName();
 
-    let url = updateQueryString("seed", this.seedString);
-    window.history.pushState({seed: this.seedString}, this.seedString, url);
+    let url = updatePlanetUrl(this.seedString, this.domainWarp);
+    window.history.pushState({seed: this.seedString, domainWarp: this.domainWarp}, this.seedString, url);
     this.autoGenCountCurrent = 0;
     this.renderScene();
   }
 
   shareSeed() {
-    let url = updateQueryString("seed", this.seedString);
+    let url = updatePlanetUrl(this.seedString, this.domainWarp);
     let button = document.getElementById("shareButton");
 
     let flash = (text) => {

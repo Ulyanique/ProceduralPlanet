@@ -13,7 +13,7 @@ Procedural Planets in WebGL using three.js
 ## Controls
 
 * **New Planet** button (or Spacebar) — generate a random planet
-* **Share** — copy a shareable link with the current seed to the clipboard
+* **Share** — copy a link that preserves the current seed and terrain-warp setting
 * **Save PNG** — export the current view as a PNG image
 * **Cube Atlas** — export the six baked surface faces as a transparent 4×3 cubemap cross PNG (+Y top, −Y bottom; up to 1024 px per face)
 * **Domain Warp** (Debug panel) — adjust terrain distortion; changes are applied when the slider is released
@@ -23,5 +23,5 @@ Procedural Planets in WebGL using three.js
 
 ## Tests
 
-* Run `npm test` (Jest, 66 tests)
+* Run `npm test` (Jest, 73 tests)
 * Run `npm run test:watch` for watch mode
