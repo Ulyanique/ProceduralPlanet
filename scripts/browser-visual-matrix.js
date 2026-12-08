@@ -20,7 +20,7 @@ const archetypes = [
   { seed: 'Visual-6', name: 'ice-world', label: 'Ice world' },
   { seed: 'Visual-2', name: 'volcanic-world', label: 'Volcanic world' },
   { seed: 'Visual-0', name: 'gas-giant', label: 'Gas giant' },
-  { seed: 'Visual-23', name: 'ice-giant', label: 'Ice giant' }
+  { seed: 'Sisruko Omag', name: 'ice-giant', label: 'Ice giant' }
 ];
 const baseUrl = process.argv[2] || 'http://127.0.0.1:8080/';
 const outputDir = path.join(__dirname, '..', 'smoke', 'visual-matrix');

@@ -100,9 +100,38 @@ void main() {
       color.rgb = mix(color.rgb, stormCloud, storm * 0.78);
       color.rgb = mix(color.rgb, vec3(0.88, 0.64, 0.43), stormRim * 0.24);
     } else {
-      vec3 darkBelt = vec3(0.07, 0.19, 0.39);
-      vec3 brightZone = vec3(0.24, 0.49, 0.7);
-      color.rgb = mix(darkBelt, brightZone, band);
+      // Ice-giant weather: broader, less periodic jets with eddy-driven
+      // boundaries and muted polar haze instead of mechanically regular stripes.
+      float iceFlow = noise(spherePoint * vec3(4.0, 7.0, 4.0) + seedOffset * 1.3);
+      float iceEddies = noise(spherePoint * vec3(18.0, 11.0, 18.0) - seedOffset * 1.7);
+      float bandPhase = spherePoint.y * 42.0
+        + sin(spherePoint.y * 10.0 + iceFlow * 2.4) * 1.25
+        + iceFlow * 2.8 + iceEddies * 1.1;
+      float iceBandSignal = sin(bandPhase) + iceEddies * 0.16;
+      float iceBand = smoothstep(-0.35, 0.25, iceBandSignal);
+
+      vec3 deepBlueBelt = vec3(0.045, 0.14, 0.28);
+      vec3 mutedCyanZone = vec3(0.20, 0.43, 0.59);
+      vec3 highCloud = vec3(0.47, 0.69, 0.79);
+      color.rgb = mix(deepBlueBelt, mutedCyanZone, iceBand);
+
+      float brokenClouds = smoothstep(0.28, 0.78,
+        noise(spherePoint * vec3(27.0, 13.0, 27.0) + seedOffset * 2.1)
+        + iceBandSignal * 0.12);
+      color.rgb = mix(color.rgb, highCloud, brokenClouds * 0.16);
+      float polarHaze = smoothstep(0.72, 0.98, abs(spherePoint.y));
+      color.rgb = mix(color.rgb, vec3(0.28, 0.53, 0.67), polarHaze * 0.38);
+
+      // A subdued oval cloud system adds a localized weather feature without
+      // turning every ice giant into a striped, featureless ball.
+      vec3 stormCenter = normalize(vec3(sin(seed * 0.073) * 0.42, 0.34, 0.86));
+      vec2 stormOffset = spherePoint.xy - stormCenter.xy;
+      float stormRadius = length(vec2(stormOffset.x / 0.13, stormOffset.y / 0.065));
+      float storm = 1.0 - smoothstep(0.65, 1.15, stormRadius);
+      float stormRim = smoothstep(0.68, 0.84, stormRadius)
+                     * (1.0 - smoothstep(0.96, 1.2, stormRadius));
+      color.rgb = mix(color.rgb, vec3(0.58, 0.78, 0.86), storm * 0.48);
+      color.rgb = mix(color.rgb, vec3(0.75, 0.88, 0.92), stormRim * 0.18);
     }
   }
 
