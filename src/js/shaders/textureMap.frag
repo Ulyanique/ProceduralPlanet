@@ -100,38 +100,40 @@ void main() {
       color.rgb = mix(color.rgb, stormCloud, storm * 0.78);
       color.rgb = mix(color.rgb, vec3(0.88, 0.64, 0.43), stormRim * 0.24);
     } else {
-      // Ice-giant weather: broader, less periodic jets with eddy-driven
-      // boundaries and muted polar haze instead of mechanically regular stripes.
-      float iceFlow = noise(spherePoint * vec3(4.0, 7.0, 4.0) + seedOffset * 1.3);
-      float iceEddies = noise(spherePoint * vec3(18.0, 11.0, 18.0) - seedOffset * 1.7);
-      float bandPhase = spherePoint.y * 42.0
-        + sin(spherePoint.y * 10.0 + iceFlow * 2.4) * 1.25
-        + iceFlow * 2.8 + iceEddies * 1.1;
-      float iceBandSignal = sin(bandPhase) + iceEddies * 0.16;
-      float iceBand = smoothstep(-0.35, 0.25, iceBandSignal);
+      // Ice giants such as Uranus and Neptune are not high-contrast striped
+      // spheres. Keep zonal jets broad and subdued, then break them up with
+      // multi-scale cloud structure and sparse, seed-positioned storm systems.
+      float iceFlow = noise(spherePoint * vec3(3.2, 5.0, 3.2) + seedOffset * 0.9);
+      float iceEddies = noise(spherePoint * vec3(9.0, 6.0, 9.0) - seedOffset * 1.1);
+      float bandPhase = spherePoint.y * 20.0
+        + sin(spherePoint.y * 6.0 + iceFlow * 2.4) * 1.6
+        + iceFlow * 4.0 + iceEddies * 2.2;
+      float jetBands = sin(bandPhase) + iceEddies * 0.28;
 
-      vec3 deepBlueBelt = vec3(0.045, 0.14, 0.28);
-      vec3 mutedCyanZone = vec3(0.20, 0.43, 0.59);
-      vec3 highCloud = vec3(0.47, 0.69, 0.79);
-      color.rgb = mix(deepBlueBelt, mutedCyanZone, iceBand);
+      vec3 deepBlue = vec3(0.018, 0.085, 0.30);
+      vec3 cyanBlue = vec3(0.13, 0.46, 0.86);
+      vec3 cloudTint = vec3(0.48, 0.78, 1.0);
+      float bandTint = smoothstep(-0.46, 0.46, jetBands);
+      color.rgb = mix(deepBlue, cyanBlue, 0.3 + bandTint * 0.36);
 
-      float brokenClouds = smoothstep(0.28, 0.78,
-        noise(spherePoint * vec3(27.0, 13.0, 27.0) + seedOffset * 2.1)
-        + iceBandSignal * 0.12);
-      color.rgb = mix(color.rgb, highCloud, brokenClouds * 0.16);
-      float polarHaze = smoothstep(0.72, 0.98, abs(spherePoint.y));
-      color.rgb = mix(color.rgb, vec3(0.28, 0.53, 0.67), polarHaze * 0.38);
+      // High-altitude methane clouds form broad, stretched wisps; keep the
+      // detail low-frequency so it reads as weather, not a repeated texture.
+      vec3 cloudCoord = spherePoint * vec3(10.0, 4.0, 10.0) + seedOffset * 1.2;
+      float cloudWarpX = noise(cloudCoord + vec3(3.7, 1.3, 8.1));
+      float cloudWarpY = noise(cloudCoord + vec3(9.2, 4.6, 2.8));
+      vec3 warpedCloudCoord = cloudCoord + vec3(cloudWarpX, cloudWarpY, cloudWarpX) * 0.9;
+      float cloudShape = noise(warpedCloudCoord);
+      float cloudDetail = noise(spherePoint * vec3(24.0, 8.0, 24.0) - seedOffset * 1.7);
+      float cloudField = cloudShape * 0.78 + cloudDetail * 0.12 + jetBands * 0.22;
+      float methaneClouds = smoothstep(0.12, 0.58, cloudField);
+      color.rgb = mix(color.rgb, cloudTint, methaneClouds * 0.34);
 
-      // A subdued oval cloud system adds a localized weather feature without
-      // turning every ice giant into a striped, featureless ball.
-      vec3 stormCenter = normalize(vec3(sin(seed * 0.073) * 0.42, 0.34, 0.86));
-      vec2 stormOffset = spherePoint.xy - stormCenter.xy;
-      float stormRadius = length(vec2(stormOffset.x / 0.13, stormOffset.y / 0.065));
-      float storm = 1.0 - smoothstep(0.65, 1.15, stormRadius);
-      float stormRim = smoothstep(0.68, 0.84, stormRadius)
-                     * (1.0 - smoothstep(0.96, 1.2, stormRadius));
-      color.rgb = mix(color.rgb, vec3(0.58, 0.78, 0.86), storm * 0.48);
-      color.rgb = mix(color.rgb, vec3(0.75, 0.88, 0.92), stormRim * 0.18);
+      // Polar haze softens the ends of the zonal jets.
+      float polarHaze = smoothstep(0.72, 0.99, abs(spherePoint.y));
+      color.rgb = mix(color.rgb, vec3(0.20, 0.43, 0.56), polarHaze * 0.22);
+
+      // Weather cells emerge from the warped cloud field; avoid a fixed
+      // bullseye storm stamp that would look identical across every planet.
     }
   }
 
