@@ -45,6 +45,36 @@ function sample(seed, key, range) {
   return range[0] + hash01(`${seed}:${key}`) * (range[1] - range[0]);
 }
 
+const WATER_TRIPLE_POINT_K = 273.16;
+const WATER_CRITICAL_POINT_K = 647.096;
+const WATER_TRIPLE_POINT_PRESSURE_BAR = 0.00611657;
+const MMHG_PER_BAR = 750.061683;
+
+/** Approximate pure-water saturation pressure from the Antoine equation. */
+export function saturationVaporPressureBar(temperatureK) {
+  if (!Number.isFinite(temperatureK) || temperatureK < WATER_TRIPLE_POINT_K) return 0;
+  if (temperatureK >= WATER_CRITICAL_POINT_K) return Infinity;
+
+  const temperatureC = temperatureK - 273.15;
+  // Antoine coefficients for water in mmHg, switched near 99 C; the upper
+  // coefficient set is an approximate extension up to the critical point.
+  const [a, b, c] = temperatureC < 99
+    ? [8.07131, 1730.63, 233.426]
+    : [8.14019, 1810.94, 244.485];
+  const pressureMmHg = Math.pow(10, a - b / (c + temperatureC));
+  return pressureMmHg / MMHG_PER_BAR;
+}
+
+export function canSupportSurfaceLiquidWater(temperatureK, pressureBar) {
+  if (!Number.isFinite(temperatureK) || !Number.isFinite(pressureBar)
+    || temperatureK < WATER_TRIPLE_POINT_K || temperatureK >= WATER_CRITICAL_POINT_K
+    || pressureBar < WATER_TRIPLE_POINT_PRESSURE_BAR) return false;
+  return pressureBar >= Math.max(
+    WATER_TRIPLE_POINT_PRESSURE_BAR,
+    saturationVaporPressureBar(temperatureK)
+  );
+}
+
 function createAtmosphereMix(seed, ranges) {
   const rawMix = ranges.map(([gas, low, high]) => [gas, sample(seed, `gas:${gas}`, [low, high])]);
   const total = rawMix.reduce((sum, gas) => sum + gas[1], 0);
@@ -165,6 +195,8 @@ export function createPlanetaryProfile(seedValue) {
     Math.pow(equilibriumTemperatureK * greenhouseFactor, 4) + Math.pow(internalHeatK, 4),
     0.25
   );
+  const surfaceLiquidWaterPossible = archetype.solid
+    && canSupportSurfaceLiquidWater(temperatureK, atmosphericPressureBar);
   const temperatureAtDistance = distanceAU => {
     const equilibrium = 278.5 * Math.pow(star.luminositySolar, 0.25)
       / Math.sqrt(distanceAU) * Math.pow(1 - bondAlbedo, 0.25);
@@ -204,13 +236,16 @@ export function createPlanetaryProfile(seedValue) {
     renderType: ARCHETYPES.indexOf(archetype),
     label: archetype.label,
     solidSurface: archetype.solid,
+    surfaceLiquidWaterPossible,
     surfaceState: !archetype.solid
       ? 'cloud-top regime'
-      : temperatureK >= 373.15
-        ? 'superheated · no stable liquid water'
-        : temperatureK <= 273.15
+      : temperatureK >= WATER_CRITICAL_POINT_K
+        ? 'above water critical temperature'
+        : temperatureK < WATER_TRIPLE_POINT_K
           ? 'globally frozen surface'
-          : 'potential liquid-water temperature range',
+          : surfaceLiquidWaterPossible
+            ? 'liquid-water pressure-temperature range'
+            : 'surface pressure too low for liquid water',
     radiusEarth,
     massEarth,
     gravityG,

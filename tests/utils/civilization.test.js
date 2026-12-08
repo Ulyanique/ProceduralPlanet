@@ -8,10 +8,12 @@ describe('civilizationLevel', () => {
 
   test('never assigns city lights to worlds without potentially habitable surface conditions', () => {
     const gasGiant = {
-      id: 'gas-giant', solidSurface: false, temperatureK: 150, atmosphericPressureBar: 3
+      id: 'gas-giant', solidSurface: false, temperatureK: 150, atmosphericPressureBar: 3,
+      surfaceLiquidWaterPossible: false
     }
     const hotDesert = {
-      id: 'desert', solidSurface: true, temperatureK: 390, atmosphericPressureBar: 1
+      id: 'desert', solidSurface: true, temperatureK: 390, atmosphericPressureBar: 1,
+      surfaceLiquidWaterPossible: false
     }
     expect(civilizationLevel('eligible-seed', gasGiant)).toBe(0)
     expect(civilizationLevel('eligible-seed', hotDesert)).toBe(0)
@@ -20,9 +22,19 @@ describe('civilizationLevel', () => {
   test('allows a seeded settlement level only when basic surface-habitability checks pass', () => {
     const temperateWorld = {
       id: 'terrestrial', solidSurface: true, temperatureK: 288, atmosphericPressureBar: 1,
+      surfaceLiquidWaterPossible: true,
       atmosphere: [{name: 'O₂', percent: 21}]
     }
     expect(civilizationLevel('habitable-7', temperateWorld)).toBe(0.85)
+  })
+
+  test('rejects otherwise temperate oxygenated worlds if surface pressure cannot sustain liquid water', () => {
+    const dryWorld = {
+      id: 'terrestrial', solidSurface: true, temperatureK: 288, atmosphericPressureBar: 1,
+      surfaceLiquidWaterPossible: false,
+      atmosphere: [{name: 'O₂', percent: 21}]
+    }
+    expect(civilizationLevel('habitable-7', dryWorld)).toBe(0)
   })
 
   test('maps seeds to a small set of plausible settlement levels', () => {

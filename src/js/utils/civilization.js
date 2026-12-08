@@ -12,10 +12,11 @@ export function civilizationLevel(seed, profile = null) {
     const temperate = profile.temperatureK >= 240 && profile.temperatureK <= 340;
     const pressureSupportsSurfaceWater = profile.atmosphericPressureBar >= 0.1
       && profile.atmosphericPressureBar <= 10;
+    const liquidWaterPossible = profile.surfaceLiquidWaterPossible === true;
     const oxygen = profile.atmosphere && profile.atmosphere.find(gas => gas.name === 'O₂');
     const breathableOxygen = oxygen && oxygen.percent >= 5;
     if (!profile.solidSurface || !potentiallyHabitableClass || !temperate
-      || !pressureSupportsSurfaceWater || !breathableOxygen) {
+      || !pressureSupportsSurfaceWater || !liquidWaterPossible || !breathableOxygen) {
       return 0;
     }
   }

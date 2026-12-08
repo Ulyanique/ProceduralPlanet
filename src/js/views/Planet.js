@@ -263,7 +263,7 @@ class Planet {
       `T eq ${Math.round(profile.equilibriumTemperatureK)} K · ${profile.temperatureLocation} ${Math.round(profile.temperatureK)} K`,
       `Estimated range ${Math.round(profile.seasonalTemperatureMinK)}–${Math.round(profile.seasonalTemperatureMaxK)} K · day/night ±${Math.round(profile.dayNightAmplitudeK)} K`,
       `Gray-atmosphere τ ${profile.greenhouseOpticalDepth.toFixed(2)} · Internal heat ${Math.round(profile.internalHeatK)} K`,
-      `<details class="modelNotes"><summary>Model limitations</summary><div>Global-average blackbody energy balance with Bond albedo and a gray-atmosphere greenhouse estimate. Seasonal and day/night ranges are heuristic, not local weather. No wavelength-resolved radiative transfer or atmospheric circulation is modeled, and visual clouds are not coupled to the climate estimate. Giant temperatures refer to modeled cloud tops, not a solid surface.</div></details>`
+      `<details class="modelNotes"><summary>Model limitations</summary><div>Global-average blackbody energy balance with Bond albedo and a gray-atmosphere greenhouse estimate. Seasonal and day/night ranges are heuristic, not local weather. No wavelength-resolved radiative transfer or atmospheric circulation is modeled, and visual clouds are not coupled to the climate estimate. Liquid-water potential uses a pure-water vapor-pressure estimate, not actual surface-water abundance. Giant temperatures refer to modeled cloud tops, not a solid surface.</div></details>`
     ].map(line => `<div>${line}</div>`).join('');
 
     const desktopSummary = document.getElementById('planetSummary');
@@ -440,8 +440,7 @@ class Planet {
     this.seed = this.randRange(0, 1) * 1000.0;
     const oceanRoll = this.randRange(0, 1);
     const oceanRange = this.planetProfile.oceanCoverageRange;
-    const surfaceTooHotForLiquidWater = this.planetProfile.temperatureK >= 373.15;
-    this.waterLevel = !this.planetProfile.solidSurface || surfaceTooHotForLiquidWater
+    this.waterLevel = !this.planetProfile.surfaceLiquidWaterPossible
       ? 0
       : oceanRange[0] + oceanRoll * (oceanRange[1] - oceanRange[0]);
     this.clouds.resolution = this.resolution;

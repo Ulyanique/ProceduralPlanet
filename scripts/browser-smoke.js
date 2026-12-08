@@ -166,7 +166,9 @@ function sleep(ms) {
         modelLimitationsDocumented: [
           document.querySelector('#planetSummary details.modelNotes'),
           document.querySelector('#planetSummaryMobile details.modelNotes')
-        ].every(note => note && note.textContent.includes('blackbody energy balance')),
+        ].every(note => note
+          && note.textContent.includes('blackbody energy balance')
+          && note.textContent.includes('pure-water vapor-pressure estimate')),
         loadingBarGone: !document.getElementById('loadingBarHolder')
       };
     }, cubeAtlasExport, shareLink);

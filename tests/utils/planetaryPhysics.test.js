@@ -1,4 +1,26 @@
-import { createPlanetaryProfile } from '../../src/js/utils/planetaryPhysics'
+import {
+  canSupportSurfaceLiquidWater,
+  createPlanetaryProfile,
+  saturationVaporPressureBar
+} from '../../src/js/utils/planetaryPhysics'
+
+describe('surface liquid-water pressure check', () => {
+  test('estimates water saturation pressure across representative temperatures', () => {
+    expect(saturationVaporPressureBar(293.15)).toBeCloseTo(0.0233, 3)
+    expect(saturationVaporPressureBar(373.15)).toBeCloseTo(1.019, 2)
+    expect(saturationVaporPressureBar(473.15)).toBeCloseTo(15.52, 1)
+  })
+
+  test('requires pressure above saturation and temperature below the critical point', () => {
+    expect(canSupportSurfaceLiquidWater(293.15, 0.02)).toBe(false)
+    expect(canSupportSurfaceLiquidWater(293.15, 0.03)).toBe(true)
+    expect(canSupportSurfaceLiquidWater(400, 1)).toBe(false)
+    expect(canSupportSurfaceLiquidWater(400, 60)).toBe(true)
+    expect(canSupportSurfaceLiquidWater(273.15, 1)).toBe(false)
+    expect(canSupportSurfaceLiquidWater(647.096, 1000)).toBe(false)
+    expect(canSupportSurfaceLiquidWater(300, Infinity)).toBe(false)
+  })
+})
 
 describe('createPlanetaryProfile', () => {
   test('returns reproducible physical properties for a seed', () => {
