@@ -84,21 +84,48 @@ void main() {
     float band = smoothstep(-0.25, 0.25, bandSignal);
 
     if (planetType == 5) {
-      vec3 darkBelt = vec3(0.4, 0.23, 0.14);
-      vec3 brightZone = vec3(0.77, 0.56, 0.38);
-      color.rgb = mix(darkBelt, brightZone, band);
+      // Jupiter-like gas giants have broad, turbulent jets—not dozens of
+      // equally spaced stripes. Warp each band with several cloud scales.
+      float gasFlow = noise(spherePoint * vec3(3.4, 5.0, 3.4) + seedOffset * 0.8);
+      float gasEddies = noise(spherePoint * vec3(12.0, 7.0, 12.0) - seedOffset * 1.4);
+      float jetPhase = spherePoint.y * 38.0
+        + sin(spherePoint.y * 8.0 + gasFlow * 2.0) * 1.8
+        + gasFlow * 4.2 + gasEddies * 2.4;
+      float jetSignal = sin(jetPhase) + gasEddies * 0.24;
 
-      // A seed-positioned, oval anticyclonic storm breaks up the otherwise
-      // perfectly zonal bands (a simplified Jupiter-like Great Red Spot).
+      vec3 darkBelt = vec3(0.28, 0.16, 0.095);
+      vec3 warmZone = vec3(0.62, 0.43, 0.25);
+      vec3 paleCloud = vec3(0.76, 0.62, 0.41);
+      float belt = smoothstep(-0.72, 0.72, jetSignal);
+      color.rgb = mix(darkBelt, warmZone, 0.22 + belt * 0.52);
+
+      // Uneven convective cloud decks break up the bands and provide texture
+      // at more than one scale, while keeping the palette atmospheric.
+      vec3 gasCloudCoord = spherePoint * vec3(15.0, 6.0, 15.0) + seedOffset;
+      float gasWarp = noise(gasCloudCoord + vec3(4.1, 2.3, 7.6));
+      float gasClouds = noise(gasCloudCoord + vec3(gasWarp, -gasWarp * 0.5, gasWarp) * 1.7);
+      float fineClouds = noise(spherePoint * vec3(58.0, 23.0, 58.0) - seedOffset * 2.0);
+      float cloudDeck = gasClouds * 0.58 + fineClouds * 0.3 + jetSignal * 0.12;
+      float brightClouds = smoothstep(0.02, 0.46, cloudDeck);
+      float cloudShadow = 1.0 - smoothstep(-0.42, -0.04, cloudDeck);
+      color.rgb = mix(color.rgb, paleCloud, brightClouds * 0.38);
+      color.rgb *= 1.0 - cloudShadow * 0.09;
+
+      // A seed-positioned oval vortex blends into surrounding clouds. Noise
+      // distorts its outline and interior; no concentric graphic spiral is drawn.
       vec3 stormCenter = normalize(vec3(sin(seed * 0.11) * 0.48, 0.18, 0.92));
       vec2 stormOffset = spherePoint.xy - stormCenter.xy;
-      float stormRadius = length(vec2(stormOffset.x / 0.12, stormOffset.y / 0.065));
-      float storm = 1.0 - smoothstep(0.72, 1.0, stormRadius);
-      float stormRim = smoothstep(0.72, 0.86, stormRadius)
-                     * (1.0 - smoothstep(0.9, 1.0, stormRadius));
-      vec3 stormCloud = mix(vec3(0.56, 0.19, 0.1), vec3(0.78, 0.35, 0.18), abs(eddies));
-      color.rgb = mix(color.rgb, stormCloud, storm * 0.78);
-      color.rgb = mix(color.rgb, vec3(0.88, 0.64, 0.43), stormRim * 0.24);
+      float stormDistortion = gasEddies * 0.18 + fineClouds * 0.11;
+      float stormRadius = length(vec2(stormOffset.x / 0.115, stormOffset.y / 0.062))
+                        + stormDistortion;
+      float stormInterior = 1.0 - smoothstep(0.42, 1.24, stormRadius);
+      float stormCloudField = gasClouds * 0.5 + fineClouds * 0.3 + gasEddies * 0.2;
+      float stormCloud = smoothstep(-0.52, 0.32, stormCloudField) * stormInterior;
+      vec3 stormColor = mix(vec3(0.39, 0.20, 0.12), vec3(0.59, 0.34, 0.21), abs(gasEddies));
+      color.rgb = mix(color.rgb, stormColor, stormCloud * 0.48);
+      float stormCloudBank = smoothstep(0.72, 0.96, stormRadius)
+        * (1.0 - smoothstep(1.04, 1.36, stormRadius));
+      color.rgb = mix(color.rgb, paleCloud, stormCloudBank * 0.16);
     } else {
       // Ice giants such as Uranus and Neptune are not high-contrast striped
       // spheres. Keep zonal jets broad and subdued, then break them up with
