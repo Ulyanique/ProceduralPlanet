@@ -10,6 +10,7 @@ uniform float temperatureK;
 uniform float seed;
 uniform sampler2D biomeMap;
 uniform sampler2D giantTexture;
+uniform float giantLongitudeOffset;
 uniform int useGiantTexture;
 uniform sampler2D heightMap;
 uniform sampler2D moistureMap;
@@ -169,7 +170,8 @@ void main() {
     // morphology instead of the stylized procedural approximation above.
     if (useGiantTexture == 1) {
       vec2 photoUv = vec2(
-        atan(spherePoint.z, spherePoint.x) * 0.159154943 + 0.5,
+        fract(atan(spherePoint.z, spherePoint.x) * 0.159154943
+          + 0.5 + giantLongitudeOffset),
         asin(clamp(spherePoint.y, -1.0, 1.0)) * 0.318309886 + 0.5
       );
       vec3 photoColor = texture2D(giantTexture, photoUv).rgb;

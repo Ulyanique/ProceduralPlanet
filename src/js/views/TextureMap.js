@@ -63,6 +63,7 @@ class TextureMap extends Map {
           seed: {type: "f", value: 0},
           biomeMap: {type: "t", value: new THREE.Texture()},
           giantTexture: {type: "t", value: new THREE.Texture()},
+          giantLongitudeOffset: {type: "f", value: 0},
           useGiantTexture: {type: "i", value: 0},
           heightMap: {type: "t", value: new THREE.Texture()},
           moistureMap: {type: "t", value: new THREE.Texture()}
@@ -101,6 +102,7 @@ class TextureMap extends Map {
       if (useGiantTexture) {
         this.mats[i].uniforms.giantTexture.value = this.giantTextures[giantTextureIndex];
       }
+      this.mats[i].uniforms.giantLongitudeOffset.value = Math.abs(props.seed * 0.61803398875) % 1;
       this.mats[i].uniforms.useGiantTexture.value = useGiantTexture ? 1 : 0;
       this.mats[i].needsUpdate = true;
     }
