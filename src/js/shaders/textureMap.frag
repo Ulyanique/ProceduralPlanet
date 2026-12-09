@@ -9,6 +9,8 @@ uniform int planetType;
 uniform float temperatureK;
 uniform float seed;
 uniform sampler2D biomeMap;
+uniform sampler2D giantTexture;
+uniform int useGiantTexture;
 uniform sampler2D heightMap;
 uniform sampler2D moistureMap;
 
@@ -161,6 +163,20 @@ void main() {
 
       // Weather cells emerge from the warped cloud field; avoid a fixed
       // bullseye storm stamp that would look identical across every planet.
+    }
+
+    // When a verified public planet map is available, use its actual cloud
+    // morphology instead of the stylized procedural approximation above.
+    if (useGiantTexture == 1) {
+      vec2 photoUv = vec2(
+        atan(spherePoint.z, spherePoint.x) * 0.159154943 + 0.5,
+        asin(clamp(spherePoint.y, -1.0, 1.0)) * 0.318309886 + 0.5
+      );
+      vec3 photoColor = texture2D(giantTexture, photoUv).rgb;
+      // The source maps are display-referred photographs. Compress their
+      // highlights before the scene's strong key light to avoid clipping the
+      // cloud detail to white on the lit hemisphere.
+      color.rgb = pow(max(photoColor, vec3(0.0)), vec3(1.5)) * 0.72;
     }
   }
 
