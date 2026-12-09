@@ -263,7 +263,7 @@ class Planet {
       `T eq ${Math.round(profile.equilibriumTemperatureK)} K · ${profile.temperatureLocation} ${Math.round(profile.temperatureK)} K`,
       `Estimated range ${Math.round(profile.seasonalTemperatureMinK)}–${Math.round(profile.seasonalTemperatureMaxK)} K · day/night ±${Math.round(profile.dayNightAmplitudeK)} K`,
       `Gray-atmosphere τ ${profile.greenhouseOpticalDepth.toFixed(2)} · Internal heat ${Math.round(profile.internalHeatK)} K`,
-      `<details class="modelNotes"><summary>Model limitations</summary><div>Global-average blackbody energy balance with Bond albedo and a gray-atmosphere greenhouse estimate. Seasonal and day/night ranges are heuristic, not local weather. No wavelength-resolved radiative transfer or atmospheric circulation is modeled, and visual clouds are not coupled to the climate estimate. Giant banding and storms are procedural visuals, not fluid-dynamics simulations. Liquid-water potential uses a pure-water vapor-pressure estimate, not actual surface-water abundance. Giant temperatures refer to modeled cloud tops, not a solid surface.</div></details>`
+      `<details class="modelNotes"><summary>Model limitations</summary><div>Global-average blackbody energy balance with Bond albedo and a gray-atmosphere greenhouse estimate. Seasonal and day/night ranges are heuristic, not local weather. No wavelength-resolved radiative transfer or atmospheric circulation is modeled, and visual clouds are not coupled to the climate estimate. Giant cloud maps use Solar System reference imagery where available; map selection and procedural fallbacks are visual approximations, not seed-specific weather or fluid-dynamics simulations. Saturn-like rings use a public-domain radial opacity map on procedurally built geometry. Liquid-water potential uses a pure-water vapor-pressure estimate, not actual surface-water abundance. Giant temperatures refer to modeled cloud tops, not a solid surface.</div></details>`
     ].map(line => `<div>${line}</div>`).join('');
 
     const desktopSummary = document.getElementById('planetSummary');
@@ -428,8 +428,52 @@ class Planet {
     this.nightLights = new NightLights(geo);
     // Keep the light layer locked to the rotating terrain mesh.
     this.ground.add(this.nightLights.view);
+    this.createSaturnRings();
   }
 
+  createSaturnRings() {
+    const innerRadius = this.size * 1.23;
+    const outerRadius = this.size * 2.27;
+    const ringGeometry = new THREE.RingGeometry(innerRadius, outerRadius, 384, 1);
+    const ringMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        ringAlphaMap: {value: new THREE.Texture()}
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform sampler2D ringAlphaMap;
+        void main() {
+          float radius = length((vUv - vec2(0.5)) * 2.0);
+          float ringRadius = clamp((radius - 0.54) / 0.46, 0.0, 1.0);
+          float ringDensity = texture2D(ringAlphaMap, vec2(ringRadius, 0.5)).a;
+          float broadBand = 0.5 + 0.5 * sin(ringRadius * 30.0);
+          vec3 ringColor = mix(vec3(0.30, 0.28, 0.25), vec3(0.78, 0.73, 0.65),
+            0.36 + ringDensity * 0.34 + broadBand * 0.08);
+          float opacity = ringDensity * 0.72;
+          opacity *= smoothstep(0.0, 0.018, ringRadius)
+            * (1.0 - smoothstep(0.985, 1.0, ringRadius));
+          gl_FragColor = vec4(ringColor, opacity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this.saturnRing = new THREE.Mesh(ringGeometry, ringMaterial);
+    this.saturnRing.visible = false;
+    this.saturnRing.renderOrder = 1;
+    this.ground.add(this.saturnRing);
+    this.ringAlphaTexture = new THREE.TextureLoader().load('assets/textures/saturn-ring-alpha.png');
+    this.ringAlphaTexture.minFilter = THREE.LinearFilter;
+    this.saturnRing.material.uniforms.ringAlphaMap.value = this.ringAlphaTexture;
+  }
 
   renderScene() {
 
@@ -511,6 +555,14 @@ class Planet {
       moistureMaps: this.moistureMaps,
       biomeMap: this.biome.texture
     });
+    this.saturnRing.visible = this.planetProfile.renderType === 5
+      && this.textureMap.usesSaturnMap;
+    if (this.saturnRing.visible) {
+      // Keep the rings aligned with the giant's equator, with a deterministic
+      // range of viewing apertures to avoid every Saturn seed looking alike.
+      const opening = 0.38 + (Math.abs(this.seed * 0.61803398875) % 1) * 0.72;
+      this.saturnRing.rotation.set(-Math.PI / 2 + opening, 0, 0);
+    }
 
     this.normalMap.render({
       resolution: this.resolution,

@@ -85,6 +85,7 @@ class TextureMap extends Map {
       : 2 + (Math.floor(Math.abs(props.seed)) % 2);
     const useGiantTexture = this.giantTexturesReady && this.giantTextures.length > 0
       && (props.planetType === 5 || props.planetType === 6);
+    this.usesSaturnMap = props.planetType === 5 && giantTextureIndex === 1;
     let resolution = props.resolution;
 
     for (let i = 0; i < 6; i++) {
