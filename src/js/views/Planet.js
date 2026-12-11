@@ -558,10 +558,14 @@ class Planet {
     this.saturnRing.visible = this.planetProfile.renderType === 5
       && this.textureMap.usesSaturnMap;
     if (this.saturnRing.visible) {
-      // Keep the rings aligned with the giant's equator, with a deterministic
-      // range of viewing apertures to avoid every Saturn seed looking alike.
+      // Tilt the whole giant so its ring plane stays aligned with the spin
+      // axis, while choosing a seed-stable view angle that keeps the rings
+      // from being edge-on in every generated Saturn.
       const opening = 0.38 + (Math.abs(this.seed * 0.61803398875) % 1) * 0.72;
-      this.saturnRing.rotation.set(-Math.PI / 2 + opening, 0, 0);
+      this.ground.rotation.x = opening;
+      this.saturnRing.rotation.set(-Math.PI / 2, 0, 0);
+    } else {
+      this.ground.rotation.x = 0;
     }
 
     this.normalMap.render({
