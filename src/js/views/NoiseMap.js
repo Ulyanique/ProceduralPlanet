@@ -24,6 +24,7 @@ class NoiseMap extends Map {
           res2: {type: "f", value: 0},
           resMix: {type: "f", value: 0},
           mixScale: {type: "f", value: 0},
+          domainWarp: {type: "f", value: 0.1},
           doesRidged: {type: "f", value: 0}
         },
         vertexShader: vertShader,
@@ -51,6 +52,7 @@ class NoiseMap extends Map {
       this.mats[i].uniforms.res2.value = props.res2;
       this.mats[i].uniforms.resMix.value = props.resMix;
       this.mats[i].uniforms.mixScale.value = props.mixScale;
+      this.mats[i].uniforms.domainWarp.value = props.domainWarp === undefined ? 0.1 : props.domainWarp;
       this.mats[i].uniforms.doesRidged.value = props.doesRidged;
       this.mats[i].needsUpdate = true;
     }

@@ -2,14 +2,17 @@ import LoadingBar from 'views/LoadingBar.js'
 
 class RenderQueue {
 
-  constructor() {
+  constructor(progressReporter) {
     this.actions = [];
     this.callbacks = [];
+    this.startFrame = false;
     this.skipFrame = false;
     this.lastTime = 0;
 
     this.totalActions = 0;
-    this.loadingBar = new LoadingBar();
+    // The reporter (progress bar) is injectable so the queue can be
+    // unit tested without a DOM. Defaults to the DOM loading bar.
+    this.loadingBar = progressReporter || new LoadingBar();
   }
 
   start() {
@@ -42,8 +45,9 @@ class RenderQueue {
     this.actions[0]();
     this.actions.shift();
 
-    let progress = this.actions.length / this.totalActions;
-    progress = 1.0 - progress;
+    let progress = this.totalActions > 0
+      ? 1.0 - (this.actions.length / this.totalActions)
+      : 0;
     this.loadingBar.update(progress);
   }
 

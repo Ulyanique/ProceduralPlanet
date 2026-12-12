@@ -8,6 +8,7 @@ uniform float res1;
 uniform float res2;
 uniform float resMix;
 uniform float mixScale;
+uniform float domainWarp;
 uniform float doesRidged;
 const int octaves = 16;
 
@@ -137,19 +138,19 @@ void main() {
 		sub1 = cloudNoise(sphericalCoord, res1*resMod, seed+11.437);
 		sub2 = cloudNoise(sphericalCoord, res2*resMod, seed+93.483);
 		sub3 = cloudNoise(sphericalCoord, resMix*resMod, seed+23.675);
-		n = cloudNoise(sphericalCoord + vec3((sub1/sub3)*0.1), resMod2+sub2, seed+78.236);
+		n = cloudNoise(sphericalCoord + vec3((sub1/sub3)*domainWarp), resMod2+sub2, seed+78.236);
 	}
 	else if (doesRidged == 1.0) {
 		sub1 = ridgedNoise(sphericalCoord, res1*resMod, seed+83.706);
 		sub2 = ridgedNoise(sphericalCoord, res2*resMod, seed+29.358);
 		sub3 = ridgedNoise(sphericalCoord, resMix*resMod, seed+53.041);
-		n = ridgedNoise(sphericalCoord + vec3((sub1/sub3)*0.1), resMod2+sub2, seed+34.982);
+		n = ridgedNoise(sphericalCoord + vec3((sub1/sub3)*domainWarp), resMod2+sub2, seed+34.982);
 	}
 	else  if (doesRidged == 2.0) {
 		sub1 = invRidgedNoise(sphericalCoord, res1*resMod, seed+49.684);
 		sub2 = invRidgedNoise(sphericalCoord, res2*resMod, seed+136.276);
 		sub3 = invRidgedNoise(sphericalCoord, resMix*resMod, seed+3.587);
-		n = invRidgedNoise(sphericalCoord + vec3((sub1/sub3)*0.1), resMod2+sub2, seed+33.321);
+		n = invRidgedNoise(sphericalCoord + vec3((sub1/sub3)*domainWarp), resMod2+sub2, seed+33.321);
 	}
 	else {
 		sub1 = baseNoise(sphericalCoord, res1*resMod, seed+52.284);
@@ -160,7 +161,9 @@ void main() {
 		float fx = cos(alpha)*cos(beta);
 		float fz = sin(alpha)*cos(beta);
 		float fy = sin(beta);
-		n = baseNoise(sphericalCoord + (vec3(fx,fy,fz) * sub3), 1.0, seed+28.634);
+		// Relative scale keeps the old amplitude exactly when domainWarp is 0.1.
+		float warpScale = 1.0 + (domainWarp - 0.1) * 10.0;
+		n = baseNoise(sphericalCoord + (vec3(fx,fy,fz) * sub3 * warpScale), 1.0, seed+28.634);
 	}
 
 	gl_FragColor = vec4(vec3(n), 1.0);

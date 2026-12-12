@@ -46,6 +46,7 @@ Object.keys(proxyTable).forEach(function (context) {
 // handle fallback for HTML5 history API
 app.use(require('connect-history-api-fallback')())
 
+
 // serve webpack bundle output
 app.use(devMiddleware)
 
@@ -57,7 +58,7 @@ app.use(hotMiddleware)
 var staticPath = path.posix.join(config.dev.assetsPublicPath, config.dev.assetsSubDirectory)
 app.use(staticPath, express.static('./static'))
 
-module.exports = app.listen(port, function (err) {
+module.exports = app.listen(port, '0.0.0.0', function (err) {
     if (err) {
         console.log(err)
         return
@@ -67,6 +68,7 @@ module.exports = app.listen(port, function (err) {
 
     // when env is testing, don't need open it
     if (process.env.NODE_ENV !== 'testing') {
-        opn(uri)
+        // ignore failures: headless environments have no browser/xdg-open
+        Promise.resolve(opn(uri)).catch(function () {})
     }
 })

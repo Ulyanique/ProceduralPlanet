@@ -1,9 +1,4 @@
 import * as THREE from 'three'
-import textureVert from 'shaders/texture.vert'
-import textureFrag from 'shaders/textureMap.frag'
-import normalMapFrag from 'shaders/normalMap.frag'
-import normalMapVert from 'shaders/normalMap.vert'
-import roughnessMapFrag from 'shaders/roughnessMap.frag'
 import Biome from 'views/Biome'
 import Atmosphere from 'views/Atmosphere.js'
 import NoiseMap from 'views/NoiseMap.js'
@@ -11,16 +6,34 @@ import TextureMap from 'views/TextureMap.js'
 import NormalMap from 'views/NormalMap.js'
 import RoughnessMap from 'views/RoughnessMap.js'
 import Clouds from 'views/Clouds.js'
+import NightLights from 'views/NightLights.js'
 import Stars from 'views/Stars.js'
 import Nebula from 'views/Nebula.js'
 import Sun from 'views/Sun.js'
 import Glow from 'views/Glow.js'
 import NebulaeGradient from 'views/NebulaeGradient.js'
-import seedrandom from 'seedrandom'
-import randomString from 'crypto-random-string'
 import AtmosphereRing from 'views/AtmosphereRing.js'
-import randomLorem from 'random-lorem'
+import { createRng, randInRange } from 'js/utils/rng'
+import { getParameterByName } from 'js/utils/url'
+import { generatePlanetName } from 'js/utils/planetName'
+import { DEFAULT_DOMAIN_WARP, domainWarpFromParam, updatePlanetUrl } from 'js/utils/planetUrl'
+import { normalScaleForResolution } from 'js/utils/normalScale'
+import { createCubeAtlas } from 'js/utils/cubeAtlas'
+import { civilizationLevel } from 'js/utils/civilization'
+import { createPlanetaryProfile } from 'js/utils/planetaryPhysics'
 
+const MAX_CUBE_ATLAS_FACE_SIZE = 1024
+
+function formatPeriodHours(hours) {
+  return hours < 72 ? `${hours.toFixed(1)} h` : `${(hours / 24).toFixed(1)} d`;
+}
+
+function formatMolePercent(percent) {
+  if (percent >= 10) return `${percent.toFixed(0)}%`;
+  if (percent >= 1) return `${percent.toFixed(1)}%`;
+  if (percent >= 0.01) return `${percent.toFixed(2)}%`;
+  return `${percent.toExponential(1)}%`;
+}
 
 class Planet {
 
@@ -33,11 +46,16 @@ class Planet {
 
     this.materials = [];
     this.roughness = 0.8;
-    this.metalness = 0.5;
+    // Rock, soil and liquid water are dielectrics, not metal.
+    this.metalness = 0.0;
     this.normalScale = 3.0;
     this.resolution = 1024;
     this.size = 1000;
     this.waterLevel = 0.0;
+    // Matches the shader's previous hard-coded warp amplitude, preserving
+    // existing seed output until the user changes this control.
+    this.domainWarp = DEFAULT_DOMAIN_WARP;
+    this.showNightLights = true;
     // this.waterLevel = 0.5;
 
     this.heightMaps = [];
@@ -79,8 +97,11 @@ class Planet {
        }
       });
 
-
-
+    this.domainWarpControl = debugFolder.add(this, "domainWarp", 0.0, 0.25).step(0.01).name("Domain Warp");
+    this.domainWarpControl.onFinishChange(() => { this.regenerate(); });
+    debugFolder.add(this, "showNightLights").name("Show Night Lights").onChange(value => {
+      if (this.nightLights) this.nightLights.setEnabled(value);
+    });
 
     this.biome = new Biome();
     this.nebulaeGradient = new NebulaeGradient();
@@ -89,8 +110,7 @@ class Planet {
     this.createStars();
     this.createNebula();
     this.createSun();
-    // this.createClouds();
-    // this.createGlow();
+    this.createClouds();
 
     // this.atmosphereRing = new AtmosphereRing();
     // this.view.add(this.atmosphereRing.view);
@@ -101,7 +121,7 @@ class Planet {
 
     ////////////////// environment gui
     let enviromentFolder = gui.addFolder('Environment');
-    enviromentFolder.add(this.atmosphere, "atmosphere", 0.0, 1.0).step(0.01);
+    this.atmosphereControl = enviromentFolder.add(this.atmosphere, "atmosphere", 0.0, 1.0).step(0.01);
     enviromentFolder.add(this.nebula, "nebula", 0.0, 1.0).step(0.01).onChange(value => {
       this.nebula.updateMaterial();
     });
@@ -146,7 +166,7 @@ class Planet {
       this.ground.rotation.y += 0.0005;
       this.stars.view.rotation.y += 0.0003;
       this.nebula.view.rotation.y += 0.0003;
-      // this.clouds.view.rotation.y += 0.0007;
+      this.clouds.view.rotation.y += 0.0007;
     }
 
     this.atmosphere.update();
@@ -176,7 +196,7 @@ class Planet {
 
     let infoBox = document.createElement("div");
     infoBox.setAttribute("id", "infoBox");
-    infoBox.innerHTML = "Planet<br><div id='planetName'></div><br><div id='instructions'>H - Show/Hide UI<br>SPACEBAR - New Planet</div>";
+    infoBox.innerHTML = "Planet<br><div id='planetName'></div><div id='planetSummary'></div><br><div id='instructions'>H - Show/Hide UI<br>SPACEBAR - New Planet</div>";
     infoBoxHolder.appendChild(infoBox);
 
     let line = document.createElement("div");
@@ -187,39 +207,79 @@ class Planet {
     // mobile info box
     let mobileInfoBox = document.createElement("div");
     mobileInfoBox.setAttribute("id", "infoBoxHolderMobile");
-    mobileInfoBox.innerHTML = "<div id='infoBoxMobile'>Planet<br><div id='planetNameMobile'></div></div>";
+    mobileInfoBox.innerHTML = "<div id='infoBoxMobile'>Planet<br><div id='planetNameMobile'></div><div id='planetSummaryMobile'></div></div>";
     document.body.appendChild(mobileInfoBox);
 
     this.updatePlanetName();
 
-    // new planet button
-    let newPlanetButtonHolder = document.createElement("div");
-    newPlanetButtonHolder.setAttribute("id", "newPlanetButtonHolder");
-    newPlanetButtonHolder.innerHTML = "<div id='newPlanetButton'>New Planet</div>";
-    document.body.appendChild(newPlanetButtonHolder);
+    // action buttons: new random planet / share link / export image
+    let actionButtons = [
+      { id: 'newPlanetButton', label: 'New Planet', onClick: () => this.randomize() },
+      { id: 'shareButton', label: 'Share', onClick: () => this.shareSeed() },
+      { id: 'exportButton', label: 'Save PNG', onClick: () => this.exportPNG() },
+      { id: 'cubeAtlasButton', label: 'Cube Atlas', onClick: () => this.exportCubeAtlas() }
+    ];
 
-    let newPlanetButton = document.getElementById("newPlanetButton");
-    newPlanetButton.addEventListener('click', (e) => {this.randomize()} );
+    let actionBarHolder = document.createElement("div");
+    actionBarHolder.setAttribute("id", "newPlanetButtonHolder");
+    document.body.appendChild(actionBarHolder);
+
+    for (let action of actionButtons) {
+      let button = document.createElement("div");
+      button.setAttribute("id", action.id);
+      button.setAttribute("class", "actionButton");
+      button.innerHTML = action.label;
+      button.addEventListener('click', action.onClick);
+      actionBarHolder.appendChild(button);
+    }
   }
 
   updatePlanetName() {
     let planetName = document.getElementById("planetName");
     if (planetName != null) {
-      planetName.innerHTML = this.seedString;
+      // Seeds may come directly from a shared URL; render them as text, never HTML.
+      planetName.textContent = this.seedString;
     }
 
     let planetNameMobile = document.getElementById("planetNameMobile");
     if (planetNameMobile != null) {
-      planetNameMobile.innerHTML = this.seedString;
+      planetNameMobile.textContent = this.seedString;
     }
+
+    this.updatePlanetSummary();
+  }
+
+  updatePlanetSummary() {
+    if (!this.planetProfile) return;
+    const profile = this.planetProfile;
+    const summary = [
+      `<strong>${profile.label}</strong> · ${profile.surfaceState}`,
+      `Radius ${profile.radiusEarth.toFixed(2)} R⊕ · Mass ${profile.massEarth.toFixed(2)} M⊕ · g ${profile.gravityG.toFixed(2)} g⊕`,
+      `Star ${profile.star.spectralType} · ${profile.star.massSolar.toFixed(2)} M☉ · ${profile.star.radiusSolar.toFixed(2)} R☉ · ${Math.round(profile.star.effectiveTemperatureK)} K · ${profile.star.luminositySolar.toFixed(3)} L☉ · Age ${profile.star.ageGyr.toFixed(1)} Gyr`,
+      `Orbit ${profile.orbitalDistanceAU.toFixed(3)} AU · e ${profile.orbitalEccentricity.toFixed(2)} · Period ${formatPeriodHours(profile.orbitalPeriodHours)}`,
+      `Rotation ${formatPeriodHours(profile.rotationPeriodHours)} · Tilt ${profile.axialTiltDeg.toFixed(1)}°${profile.tidallyLocked ? ' · synchronous' : ''} · Albedo ${profile.bondAlbedo.toFixed(2)}`,
+      `Atmosphere ${profile.atmosphericPressureBar.toFixed(2)} bar (${profile.atmosphereReference}) · H ${profile.scaleHeightKm.toFixed(1)} km`,
+      `Mole % · ${profile.atmosphere.map(gas => `${gas.name} ${formatMolePercent(gas.percent)}`).join(' · ')}`,
+      `T eq ${Math.round(profile.equilibriumTemperatureK)} K · ${profile.temperatureLocation} ${Math.round(profile.temperatureK)} K`,
+      `Estimated range ${Math.round(profile.seasonalTemperatureMinK)}–${Math.round(profile.seasonalTemperatureMaxK)} K · day/night ±${Math.round(profile.dayNightAmplitudeK)} K`,
+      `Gray-atmosphere τ ${profile.greenhouseOpticalDepth.toFixed(2)} · Internal heat ${Math.round(profile.internalHeatK)} K`,
+      `<details class="modelNotes"><summary>Model limitations</summary><div>Global-average blackbody energy balance with Bond albedo and a gray-atmosphere greenhouse estimate. Seasonal and day/night ranges are heuristic, not local weather. No wavelength-resolved radiative transfer or atmospheric circulation is modeled, and visual clouds are not coupled to the climate estimate. Giant cloud maps use Solar System reference imagery where available; map selection and procedural fallbacks are visual approximations, not seed-specific weather or fluid-dynamics simulations. Saturn-like rings use a public-domain radial opacity map on procedurally built geometry. Liquid-water potential uses a pure-water vapor-pressure estimate, not actual surface-water abundance. Giant temperatures refer to modeled cloud tops, not a solid surface.</div></details>`
+    ].map(line => `<div>${line}</div>`).join('');
+
+    const desktopSummary = document.getElementById('planetSummary');
+    const mobileSummary = document.getElementById('planetSummaryMobile');
+    if (desktopSummary) desktopSummary.innerHTML = summary;
+    if (mobileSummary) mobileSummary.innerHTML = summary;
   }
 
   initSeed() {
-    window.rng = seedrandom(this.seedString);
+    window.rng = createRng(this.seedString);
   }
 
   loadSeedFromURL() {
-    this.seedString = this.getParameterByName("seed");
+    this.seedString = getParameterByName("seed");
+    this.domainWarp = domainWarpFromParam(getParameterByName("warp"));
+    if (this.domainWarpControl) this.domainWarpControl.updateDisplay();
     if (this.seedString) {
       console.log("seed string exists");
       this.regenerate();
@@ -231,8 +291,8 @@ class Planet {
   }
 
   loadSeedFromTextfield() {
-    let url = this.updateQueryString("seed", this.seedString);
-    window.history.pushState({seed: this.seedString}, this.seedString, url);
+    let url = updatePlanetUrl(this.seedString, this.domainWarp);
+    window.history.pushState({seed: this.seedString, domainWarp: this.domainWarp}, this.seedString, url);
     this.regenerate();
   }
 
@@ -242,32 +302,95 @@ class Planet {
   }
 
   randomize() {
-    // this.seedString = randomString(10);
+    this.seedString = generatePlanetName();
 
-    let n = Math.random();
-    let wordCount = 0;
-    if (n > 0.8) wordCount = 1;
-    else if (n > 0.4) wordCount = 2;
-    else wordCount = 3;
-
-    this.seedString = "";
-    for (let i=0; i<wordCount; i++) {
-      this.seedString += this.capitalizeFirstLetter(randomLorem({ min: 2, max: 8 }));
-      if (i < wordCount-1) this.seedString += " ";
-    }
-
-    // this.seedString = randomLorem({ min: 2, max: 8 });
-    // this.seedString += " " + randomLorem({ min: 2, max: 8 });
-    let url = this.updateQueryString("seed", this.seedString);
-    window.history.pushState({seed: this.seedString}, this.seedString, url);
+    let url = updatePlanetUrl(this.seedString, this.domainWarp);
+    window.history.pushState({seed: this.seedString, domainWarp: this.domainWarp}, this.seedString, url);
     this.autoGenCountCurrent = 0;
     this.renderScene();
   }
 
-  capitalizeFirstLetter(string) {
-    return string.charAt(0).toUpperCase() + string.slice(1);
+  shareSeed() {
+    let url = updatePlanetUrl(this.seedString, this.domainWarp);
+    let button = document.getElementById("shareButton");
+
+    let flash = (text) => {
+      if (!button) return;
+      let original = button.innerHTML;
+      button.innerHTML = text;
+      setTimeout(() => { button.innerHTML = original; }, 1500);
+    };
+
+    let fallbackCopy = () => {
+      let textarea = document.createElement("textarea");
+      textarea.value = url;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try { document.execCommand("copy"); } catch (e) { /* ignore */ }
+      document.body.removeChild(textarea);
+      flash("Copied!");
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url)
+        .then(() => flash("Copied!"))
+        .catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
   }
 
+  exportPNG() {
+    if (!window.renderer || !window.scene || !window.camera) return;
+
+    // draw one fresh frame so the drawing buffer holds the current state
+    window.renderer.render(window.scene, window.camera);
+    let dataUrl = window.renderer.domElement.toDataURL("image/png");
+
+    let link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = "planet-" + String(this.seedString).replace(/\s+/g, "-") + ".png";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  exportCubeAtlas() {
+    if (!window.renderer || !this.textureMap || !this.textureMap.textures.length) return;
+
+    const queue = window.renderQueue;
+    if (queue && (queue.actions.length > 0 || queue.callbacks.length > 0)) {
+      window.alert("Wait for planet generation to finish before exporting the cube atlas.");
+      return;
+    }
+
+    const faceSize = this.textureMap.textures[0].width;
+    if (faceSize > MAX_CUBE_ATLAS_FACE_SIZE) {
+      window.alert("Cube atlas export supports resolutions up to 1024 px per face. Lower the planet resolution and regenerate first.");
+      return;
+    }
+
+    const faces = this.textureMap.textures.map(target => {
+      const pixels = new Uint8Array(faceSize * faceSize * 4);
+      window.renderer.readRenderTargetPixels(target, 0, 0, faceSize, faceSize, pixels);
+      return pixels;
+    });
+    const atlas = createCubeAtlas(faces, faceSize);
+    const canvas = document.createElement("canvas");
+    canvas.width = atlas.width;
+    canvas.height = atlas.height;
+    const context = canvas.getContext("2d");
+    const image = context.createImageData(atlas.width, atlas.height);
+    image.data.set(atlas.data);
+    context.putImageData(image, 0, 0);
+
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = "planet-" + String(this.seedString).replace(/\s+/g, "-") + "-cube-atlas.png";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
 
   createScene() {
     this.heightMap = new NoiseMap();
@@ -301,27 +424,98 @@ class Planet {
     this.computeGeometry(geo);
     this.ground = new THREE.Mesh(geo, this.materials);
     this.view.add(this.ground);
+
+    this.nightLights = new NightLights(geo);
+    // Keep the light layer locked to the rotating terrain mesh.
+    this.ground.add(this.nightLights.view);
+    this.createSaturnRings();
   }
 
+  createSaturnRings() {
+    const innerRadius = this.size * 1.23;
+    const outerRadius = this.size * 2.27;
+    const ringGeometry = new THREE.RingGeometry(innerRadius, outerRadius, 384, 1);
+    const ringMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        ringAlphaMap: {value: new THREE.Texture()},
+        starColor: {value: new THREE.Color(0xffffff)}
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vRingNormal;
+        varying vec3 vLightDirection;
+        void main() {
+          vUv = uv;
+          vRingNormal = normalize(normalMatrix * normal);
+          vLightDirection = normalize((viewMatrix * vec4(vec3(-1.0, 1.0, 1.0), 0.0)).xyz);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        varying vec3 vRingNormal;
+        varying vec3 vLightDirection;
+        uniform sampler2D ringAlphaMap;
+        uniform vec3 starColor;
+        void main() {
+          float radius = length((vUv - vec2(0.5)) * 2.0);
+          float ringRadius = clamp((radius - 0.54) / 0.46, 0.0, 1.0);
+          float ringDensity = texture2D(ringAlphaMap, vec2(ringRadius, 0.5)).a;
+          float broadBand = 0.5 + 0.5 * sin(ringRadius * 30.0);
+          vec3 ringColor = mix(vec3(0.30, 0.28, 0.25), vec3(0.78, 0.73, 0.65),
+            0.36 + ringDensity * 0.34 + broadBand * 0.08);
+          float opacity = ringDensity * 0.72;
+          opacity *= smoothstep(0.0, 0.018, ringRadius)
+            * (1.0 - smoothstep(0.985, 1.0, ringRadius));
+          float diffuseLight = 0.42 + 0.58 * abs(dot(
+            normalize(vRingNormal), normalize(vLightDirection)
+          ));
+          ringColor *= diffuseLight * mix(vec3(1.0), starColor, 0.36);
+          gl_FragColor = vec4(ringColor, opacity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    this.saturnRing = new THREE.Mesh(ringGeometry, ringMaterial);
+    this.saturnRing.visible = false;
+    this.saturnRing.renderOrder = 1;
+    this.ground.add(this.saturnRing);
+    this.ringAlphaTexture = new THREE.TextureLoader().load('assets/textures/saturn-ring-alpha.png');
+    this.ringAlphaTexture.minFilter = THREE.LinearFilter;
+    this.saturnRing.material.uniforms.ringAlphaMap.value = this.ringAlphaTexture;
+  }
 
   renderScene() {
 
     this.initSeed();
+    this.planetProfile = createPlanetaryProfile(this.seedString);
     this.updatePlanetName();
 
     this.seed = this.randRange(0, 1) * 1000.0;
-    this.waterLevel = this.randRange(0.1, 0.5);
-    // this.clouds.resolution = this.resolution;
+    const oceanRoll = this.randRange(0, 1);
+    const oceanRange = this.planetProfile.oceanCoverageRange;
+    this.waterLevel = !this.planetProfile.surfaceLiquidWaterPossible
+      ? 0
+      : oceanRange[0] + oceanRoll * (oceanRange[1] - oceanRange[0]);
+    this.clouds.resolution = this.resolution;
 
-    this.updateNormalScaleForRes(this.resolution);
+    const scale = normalScaleForResolution(this.resolution);
+    if (scale !== undefined) this.normalScale = scale;
     this.renderBiomeTexture();
     this.renderNebulaeGradient();
 
     this.stars.resolution = this.resolution;
     this.nebula.resolution = this.resolution;
     this.atmosphere.randomizeColor();
-    // this.clouds.randomizeColor();
-    // this.clouds.color = this.atmosphere.color;
+    this.atmosphere.applyProfile(this.planetProfile);
+    if (this.atmosphereControl) this.atmosphereControl.updateDisplay();
+    this.sun.setSpectrumColor(this.planetProfile.star.color);
+    if (window.setStellarSpectrumColor) window.setStellarSpectrumColor(this.planetProfile.star.color);
+    this.clouds.randomizeColor();
+    this.clouds.clouds = this.planetProfile.solidSurface ? 1.0 : 0.0;
+    this.clouds.cloudControl.updateDisplay();
 
     window.renderQueue.start();
 
@@ -335,6 +529,7 @@ class Planet {
       res2: this.randRange(resMin, resMax),
       resMix: this.randRange(resMin, resMax),
       mixScale: this.randRange(0.5, 1.0),
+      domainWarp: this.domainWarp,
       doesRidged: Math.floor(this.randRange(0, 4))
       // doesRidged: 1
     });
@@ -350,16 +545,41 @@ class Planet {
       res2: this.randRange(resMin, resMax),
       resMix: this.randRange(resMin, resMax),
       mixScale: this.randRange(0.5, 1.0),
+      domainWarp: this.domainWarp,
       doesRidged: Math.floor(this.randRange(0, 4))
       // doesRidged: 0
     });
 
+    this.nightLights.render({
+      heightMaps: this.heightMaps,
+      waterLevel: this.waterLevel,
+      seed: this.seed,
+      civilization: civilizationLevel(this.seedString, this.planetProfile)
+    });
+
     this.textureMap.render({
       resolution: this.resolution,
+      waterLevel: this.waterLevel,
+      planetType: this.planetProfile.renderType,
+      temperatureK: this.planetProfile.temperatureK,
+      seed: this.seed,
       heightMaps: this.heightMaps,
       moistureMaps: this.moistureMaps,
       biomeMap: this.biome.texture
     });
+    this.saturnRing.visible = this.planetProfile.renderType === 5
+      && this.textureMap.usesSaturnMap;
+    if (this.saturnRing.visible) {
+      // Tilt the whole giant so its ring plane stays aligned with the spin
+      // axis, while choosing a seed-stable view angle that keeps the rings
+      // from being edge-on in every generated Saturn.
+      const opening = 0.38 + (Math.abs(this.seed * 0.61803398875) % 1) * 0.72;
+      this.saturnRing.material.uniforms.starColor.value.setHex(this.planetProfile.star.color);
+      this.ground.rotation.x = opening;
+      this.saturnRing.rotation.set(-Math.PI / 2, 0, 0);
+    } else {
+      this.ground.rotation.x = 0;
+    }
 
     this.normalMap.render({
       resolution: this.resolution,
@@ -374,9 +594,9 @@ class Planet {
       waterLevel: this.waterLevel
     });
 
-    // this.clouds.render({
-    //   waterLevel: this.waterLevel
-    // });
+    this.clouds.render({
+      waterLevel: this.waterLevel
+    });
 
     this.stars.render({
       nebulaeMap: this.nebulaeGradient.texture
@@ -402,9 +622,13 @@ class Planet {
 
       if (this.displayMap == "textureMap") {
         material.map = this.textureMaps[i];
-        material.normalMap = this.normalMaps[i];
+        material.normalMap = this.planetProfile && this.planetProfile.solidSurface
+          ? this.normalMaps[i]
+          : null;
         material.normalScale = new THREE.Vector2(this.normalScale, this.normalScale);
-        material.roughnessMap = this.roughnessMaps[i];
+        material.roughnessMap = this.planetProfile && this.planetProfile.solidSurface
+          ? this.roughnessMaps[i]
+          : null;
         // material.metalnessMap = this.roughnessMaps[i];
       }
       else if (this.displayMap == "heightMap") {
@@ -472,79 +696,29 @@ class Planet {
     this.view.add(this.sun.view);
   }
 
-  updateNormalScaleForRes(value) {
-    if (value == 256) this.normalScale = 0.25;
-    if (value == 512) this.normalScale = 0.5;
-    if (value == 1024) this.normalScale = 1.0;
-    if (value == 2048) this.normalScale = 1.5;
-    if (value == 4096) this.normalScale = 3.0;
-  }
-
   randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
-    return low + n;
+    return randInRange(window.rng, low, high);
   }
 
   computeGeometry(geometry) {
-  	// geometry.makeGroups();
-  	geometry.computeVertexNormals()
-  	geometry.computeFaceNormals();
-  	geometry.computeMorphNormals();
-  	geometry.computeBoundingSphere();
-  	geometry.computeBoundingBox();
-  	// geometry.computeLineDistances();
+ 	// geometry.makeGroups();
+ 	geometry.computeVertexNormals()
+ 	geometry.computeFaceNormals();
+ 	geometry.computeMorphNormals();
+ 	geometry.computeBoundingSphere();
+ 	geometry.computeBoundingBox();
+ 	// geometry.computeLineDistances();
 
-  	geometry.verticesNeedUpdate = true;
-  	geometry.elementsNeedUpdate = true;
-  	geometry.uvsNeedUpdate = true;
-  	geometry.normalsNeedUpdate = true;
-  	// geometry.tangentsNeedUpdate = true;
-  	geometry.colorsNeedUpdate = true;
-  	geometry.lineDistancesNeedUpdate = true;
-  	// geometry.buffersNeedUpdate = true;
-  	geometry.groupsNeedUpdate = true;
+ 	geometry.verticesNeedUpdate = true;
+ 	geometry.elementsNeedUpdate = true;
+ 	geometry.uvsNeedUpdate = true;
+ 	geometry.normalsNeedUpdate = true;
+ 	// geometry.tangentsNeedUpdate = true;
+ 	geometry.colorsNeedUpdate = true;
+ 	geometry.lineDistancesNeedUpdate = true;
+ 	// geometry.buffersNeedUpdate = true;
+ 	geometry.groupsNeedUpdate = true;
   }
-
-  updateQueryString(key, value, url) {
-    if (!url) url = window.location.href;
-    var re = new RegExp("([?&])" + key + "=.*?(&|#|$)(.*)", "gi"),
-        hash;
-
-    if (re.test(url)) {
-        if (typeof value !== 'undefined' && value !== null)
-            return url.replace(re, '$1' + key + "=" + value + '$2$3');
-        else {
-            hash = url.split('#');
-            url = hash[0].replace(re, '$1$3').replace(/(&|\?)$/, '');
-            if (typeof hash[1] !== 'undefined' && hash[1] !== null)
-                url += '#' + hash[1];
-            return url;
-        }
-    }
-    else {
-        if (typeof value !== 'undefined' && value !== null) {
-            var separator = url.indexOf('?') !== -1 ? '&' : '?';
-            hash = url.split('#');
-            url = hash[0] + separator + key + '=' + value;
-            if (typeof hash[1] !== 'undefined' && hash[1] !== null)
-                url += '#' + hash[1];
-            return url;
-        }
-        else
-            return url;
-    }
-  }
-
-  getParameterByName(name, url) {
-    if (!url) url = window.location.href;
-    name = name.replace(/[\[\]]/g, "\\$&");
-    var regex = new RegExp("[?&]" + name + "(=([^&#]*)|&|#|$)"),
-        results = regex.exec(url);
-    if (!results) return null;
-    if (!results[2]) return '';
-    return decodeURIComponent(results[2].replace(/\+/g, " "));
-}
 
 }
 

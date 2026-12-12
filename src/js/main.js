@@ -48,8 +48,8 @@ class Main extends AbstractApplication {
 
     createBrandTag() {
       let a = document.createElement("a");
-      a.href = "http://www.colordodge.com";
-      a.innerHTML = "<div id='brandTag'>Colordodge</div>";
+      a.href = "https://github.com/Ulyanique";
+      a.innerHTML = "<div id='brandTag'>Ulyanique</div>";
       document.body.appendChild(a);
     }
 

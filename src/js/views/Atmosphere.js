@@ -3,56 +3,23 @@ import shaderVert from 'shaders/planet.vert'
 import shaderFrag from 'shaders/atmos.frag'
 
 class Atmosphere {
-
   constructor() {
     this.view = new THREE.Object3D();
-
-    this.time = 0.0;
-
-    this.atmo1 = 0.5;
-    this.atmo2 = 0.5;
-    this.atmo3 = 1.0;
-    this.atmo4 = 0.5;
-    this.atmo5 = 0.1;
-
-    // this.atmo1 = 0.23;
-    // this.atmo2 = 0.55;
-    // this.atmo3 = 2.0;
-    // this.atmo4 = 0.46;
-    // this.atmo5 = 0.36;
-
-    // this.randomizeColor();
-    this.color = new THREE.Color(0x00ffff);
+    this.color = new THREE.Color(0x86caff);
     this.size = 1002;
     this.atmosphere = 0.3;
-    // window.gui.add(this, "atmosphere", 0.0, 1.0).step(0.01);
-
-    // window.gui.add(this, "atmo1", 0.0, 3.0);
-    // window.gui.add(this, "atmo2", 0.0, 3.0);
-    // window.gui.add(this, "atmo3", 0.0, 3.0);
-    // window.gui.add(this, "atmo4", 0.0, 3.0);
-    // window.gui.add(this, "atmo5", 0.0, 3.0);
 
     this.mat = new THREE.ShaderMaterial({
       vertexShader: shaderVert,
       fragmentShader: shaderFrag,
       uniforms: {
-        "time" : {type: "f", value: this.time},
-        "atmo1" : {type: "f", value: this.atmo1},
-        "atmo2" : {type: "f", value: this.atmo2},
-        "atmo3" : {type: "f", value: this.atmo3},
-        "atmo4" : {type: "f", value: this.atmo4},
-        "atmo5" : {type: "f", value: this.atmo5},
-        "alpha" : {type: "f", value: this.atmosphere},
-        "color" : {type: "c", value: this.color}
-      }
+        alpha: { type: 'f', value: this.atmosphere },
+        color: { type: 'c', value: this.color }
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
     });
-
-    this.mat.transparent = true;
-    this.mat.blending = THREE.AdditiveBlending;
-    // this.mat.side = THREE.DoubleSide;
-
-    // this.mat = new THREE.MeshStandardMaterial({color: 0xFFFFFF});
 
     this.geo = new THREE.IcosahedronBufferGeometry(1, 6);
     this.sphere = new THREE.Mesh(this.geo, this.mat);
@@ -61,36 +28,41 @@ class Atmosphere {
   }
 
   update() {
-    this.time += this.speed;
-    this.mat.uniforms.time.value = this.time;
-    this.mat.uniforms.atmo1.value = this.atmo1;
-    this.mat.uniforms.atmo2.value = this.atmo2;
-    this.mat.uniforms.atmo3.value = this.atmo3;
-    this.mat.uniforms.atmo4.value = this.atmo4;
-    this.mat.uniforms.atmo5.value = this.atmo5;
     this.mat.uniforms.alpha.value = this.atmosphere;
     this.mat.uniforms.color.value = this.color;
   }
 
-  randomize() {
-    this.randomizeColor();
+  applyProfile(profile) {
+    const radiusKm = profile.radiusEarth * 6371.0;
+    const visibleAtmosphereThickness = Math.max(
+      0.002,
+      Math.min(0.06, 6 * profile.scaleHeightKm / radiusKm)
+    );
+    this.size = 1000 * (1 + visibleAtmosphereThickness);
+    this.sphere.scale.setScalar(this.size);
 
+    // Optical thickness rises sublinearly with pressure to avoid an
+    // overexposed shell while retaining a visible low-pressure atmosphere.
+    this.atmosphere = Math.min(0.9, Math.max(0.03, 0.3 * Math.sqrt(profile.atmosphericPressureBar)));
+    this.color.setHex(profile.atmosphereColor);
+    this.update();
   }
 
   randomizeColor() {
-    this.color = new THREE.Color();
-
-    this.color.r = this.randRange(0.5, 1.0);
-    this.color.g = this.randRange(0.5, 1.0);
-    this.color.b = this.randRange(0.5, 1.0);
-
-    this.mat.uniforms.color.value = this.color;
+    // Keep atmosphere palettes coherent: mostly blue/cyan, occasionally warm
+    // amber haze. Three seeded draws preserve downstream RNG ordering.
+    const paletteChoice = this.randRange(0.0, 1.0);
+    const hue = paletteChoice < 0.78
+      ? 0.54 + (paletteChoice / 0.78) * 0.10
+      : 0.08 + ((paletteChoice - 0.78) / 0.22) * 0.08;
+    const saturation = this.randRange(0.35, 0.55);
+    const lightness = this.randRange(0.48, 0.62);
+    this.color = new THREE.Color().setHSL(hue, saturation, lightness);
   }
 
   randRange(low, high) {
-    let range = high - low;
-    let n = window.rng() * range;
-    return low + n;
+    const range = high - low;
+    return low + window.rng() * range;
   }
 }
 
