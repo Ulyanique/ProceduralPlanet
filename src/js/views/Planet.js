@@ -437,18 +437,26 @@ class Planet {
     const ringGeometry = new THREE.RingGeometry(innerRadius, outerRadius, 384, 1);
     const ringMaterial = new THREE.ShaderMaterial({
       uniforms: {
-        ringAlphaMap: {value: new THREE.Texture()}
+        ringAlphaMap: {value: new THREE.Texture()},
+        starColor: {value: new THREE.Color(0xffffff)}
       },
       vertexShader: `
         varying vec2 vUv;
+        varying vec3 vRingNormal;
+        varying vec3 vLightDirection;
         void main() {
           vUv = uv;
+          vRingNormal = normalize(normalMatrix * normal);
+          vLightDirection = normalize((viewMatrix * vec4(vec3(-1.0, 1.0, 1.0), 0.0)).xyz);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: `
         varying vec2 vUv;
+        varying vec3 vRingNormal;
+        varying vec3 vLightDirection;
         uniform sampler2D ringAlphaMap;
+        uniform vec3 starColor;
         void main() {
           float radius = length((vUv - vec2(0.5)) * 2.0);
           float ringRadius = clamp((radius - 0.54) / 0.46, 0.0, 1.0);
@@ -459,6 +467,10 @@ class Planet {
           float opacity = ringDensity * 0.72;
           opacity *= smoothstep(0.0, 0.018, ringRadius)
             * (1.0 - smoothstep(0.985, 1.0, ringRadius));
+          float diffuseLight = 0.42 + 0.58 * abs(dot(
+            normalize(vRingNormal), normalize(vLightDirection)
+          ));
+          ringColor *= diffuseLight * mix(vec3(1.0), starColor, 0.36);
           gl_FragColor = vec4(ringColor, opacity);
         }
       `,
@@ -562,6 +574,7 @@ class Planet {
       // axis, while choosing a seed-stable view angle that keeps the rings
       // from being edge-on in every generated Saturn.
       const opening = 0.38 + (Math.abs(this.seed * 0.61803398875) % 1) * 0.72;
+      this.saturnRing.material.uniforms.starColor.value.setHex(this.planetProfile.star.color);
       this.ground.rotation.x = opening;
       this.saturnRing.rotation.set(-Math.PI / 2, 0, 0);
     } else {
